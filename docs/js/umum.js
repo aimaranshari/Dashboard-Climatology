@@ -2,16 +2,16 @@
 const HALAMAN = [['index.html','Ringkasan'],['udara.html','Kualitas Udara'],['cuaca.html','Cuaca'],['titik-panas.html','Titik Panas'],['tentang.html','Tentang Data']];
 
 const NAMA = {
-  pm2_5_mean:['PM2.5 rerata','Âµg/mÂ³'], pm2_5_max:['PM2.5 tertinggi per jam','Âµg/mÂ³'], pm10_mean:['PM10 rerata','Âµg/mÂ³'], pm10_max:['PM10 tertinggi per jam','Âµg/mÂ³'],
-  carbon_monoxide_mean:['CO rerata','Âµg/mÂ³'], carbon_monoxide_max:['CO tertinggi','Âµg/mÂ³'], carbon_monoxide_8jam_max:['CO rerata 8 jam tertinggi','Âµg/mÂ³'],
-  nitrogen_dioxide_mean:['NOâ‚‚ rerata','Âµg/mÂ³'], nitrogen_dioxide_max:['NOâ‚‚ tertinggi','Âµg/mÂ³'], sulphur_dioxide_mean:['SOâ‚‚ rerata','Âµg/mÂ³'], sulphur_dioxide_max:['SOâ‚‚ tertinggi','Âµg/mÂ³'],
-  ozone_mean:['Ozon rerata','Âµg/mÂ³'], ozone_max:['Ozon tertinggi','Âµg/mÂ³'], ozone_8jam_max:['Ozon rerata 8 jam tertinggi','Âµg/mÂ³'],
-  dust_mean:['Debu rerata','Âµg/mÂ³'], dust_max:['Debu tertinggi','Âµg/mÂ³'], uv_index_mean:['Indeks UV rerata',''], uv_index_max:['Indeks UV tertinggi',''],
+  pm2_5_mean:['PM2.5 rerata','\u00b5g/m\u00b3'], pm2_5_max:['PM2.5 tertinggi per jam','\u00b5g/m\u00b3'], pm10_mean:['PM10 rerata','\u00b5g/m\u00b3'], pm10_max:['PM10 tertinggi per jam','\u00b5g/m\u00b3'],
+  carbon_monoxide_mean:['CO rerata','\u00b5g/m\u00b3'], carbon_monoxide_max:['CO tertinggi','\u00b5g/m\u00b3'], carbon_monoxide_8jam_max:['CO rerata 8 jam tertinggi','\u00b5g/m\u00b3'],
+  nitrogen_dioxide_mean:['NO\u2082 rerata','\u00b5g/m\u00b3'], nitrogen_dioxide_max:['NO\u2082 tertinggi','\u00b5g/m\u00b3'], sulphur_dioxide_mean:['SO\u2082 rerata','\u00b5g/m\u00b3'], sulphur_dioxide_max:['SO\u2082 tertinggi','\u00b5g/m\u00b3'],
+  ozone_mean:['Ozon rerata','\u00b5g/m\u00b3'], ozone_max:['Ozon tertinggi','\u00b5g/m\u00b3'], ozone_8jam_max:['Ozon rerata 8 jam tertinggi','\u00b5g/m\u00b3'],
+  dust_mean:['Debu rerata','\u00b5g/m\u00b3'], dust_max:['Debu tertinggi','\u00b5g/m\u00b3'], uv_index_mean:['Indeks UV rerata',''], uv_index_max:['Indeks UV tertinggi',''],
   us_aqi_mean:['US AQI bawaan data, rerata',''], us_aqi_max:['US AQI bawaan data, tertinggi',''], aqi:['AQI (dihitung)',''],
   jam_data_udara:['Jam data udara tersedia','jam'], exceeds_who_pm25:['PM2.5 melebihi pedoman WHO','1 = ya'],
-  temperature_2m_mean:['Suhu rerata','Â°C'], temperature_2m_max:['Suhu maksimum','Â°C'], temperature_2m_min:['Suhu minimum','Â°C'],
+  temperature_2m_mean:['Suhu rerata','\u00b0C'], temperature_2m_max:['Suhu maksimum','\u00b0C'], temperature_2m_min:['Suhu minimum','\u00b0C'],
   precipitation_sum:['Curah hujan','mm'], precipitation_hours:['Lama hujan','jam'], wind_speed_10m_max:['Kecepatan angin maksimum','km/jam'],
-  wind_gusts_10m_max:['Hembusan angin maksimum','km/jam'], shortwave_radiation_sum:['Radiasi matahari','MJ/mÂ²'], et0_fao_evapotranspiration:['Evapotranspirasi','mm'],
+  wind_gusts_10m_max:['Hembusan angin maksimum','km/jam'], shortwave_radiation_sum:['Radiasi matahari','MJ/m\u00b2'], et0_fao_evapotranspiration:['Evapotranspirasi','mm'],
   weather_code:['Kode cuaca (WMO)',''], peluang_hujan:['Peluang hujan','%'], jumlah_titik_panas:['Titik panas (rerata satelit)','deteksi'],
   peluang_titik_panas:['Peluang ada titik panas','%'], hari_hujan:['Hari hujan','hari'], hari_aqi_di_atas_100:['Hari dengan AQI di atas 100','hari']
 };
@@ -49,7 +49,7 @@ function hariIni(){ const d = new Date(); d.setMinutes(d.getMinutes() - d.getTim
 const tambahHari = (t,n) => { const d = new Date(t + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0,10); };
 const selisih = (a,b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 const tgl = t => new Date(t + 'T00:00:00Z').toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric', timeZone:'UTC'});
-const fmt = (v,d=1) => v == null || Number.isNaN(v) ? 'â€“' : v.toLocaleString('id-ID', {maximumFractionDigits:d});
+const fmt = (v,d=1) => v == null || Number.isNaN(v) ? '\u2013' : v.toLocaleString('id-ID', {maximumFractionDigits:d});
 const urutHari = t => Math.round((Date.parse(t) - Date.parse(t.slice(0,4) + '-01-01')) / 864e5);   // 0..365
 const HORIZON = 7;
 const jumlahkan = a => a.reduce((s,x) => s + x, 0);
@@ -141,9 +141,9 @@ function peringatan(D, t){
 
 // ---------- kerangka halaman ----------
 const warna = n => getComputedStyle(document.body).getPropertyValue('--' + n).trim();
-const gelap = () => /tema-(cuaca|api)/.test(document.body.className);
+const gelap = () => true;
 const HIASAN = {
-  'tema-ringkasan':`<circle cx="300" cy="60" r="70" fill="none" stroke="#6a5ae0" stroke-opacity=".25" stroke-width="10"/><circle cx="300" cy="60" r="42" fill="none" stroke="#6a5ae0" stroke-opacity=".18" stroke-width="3"/><path d="M300 30l22 30-22 34-22-34z" fill="#6a5ae0" fill-opacity=".55"/>`,
+  'tema-ringkasan':`<circle cx="300" cy="60" r="70" fill="none" stroke="#c3baff" stroke-opacity=".3" stroke-width="10"/><circle cx="300" cy="60" r="42" fill="none" stroke="#c3baff" stroke-opacity=".22" stroke-width="3"/><path d="M300 30l22 30-22 34-22-34z" fill="#c3baff" fill-opacity=".75"/>`,
   'tema-udara':`<g fill="#fff" fill-opacity=".8"><ellipse cx="290" cy="42" rx="52" ry="20"/><ellipse cx="262" cy="50" rx="34" ry="15"/><ellipse cx="326" cy="52" rx="38" ry="14"/></g><g fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-opacity=".9"><path d="M60 82h160c22 0 24-26 6-26"/><path d="M100 100h200c26 0 28 18 8 20"/></g>`,
   'tema-cuaca':`<circle cx="322" cy="34" r="22" fill="#ffd36b" fill-opacity=".85"/><g fill="#8fb7ee"><ellipse cx="280" cy="52" rx="58" ry="22"/><ellipse cx="248" cy="60" rx="34" ry="17"/><ellipse cx="318" cy="62" rx="36" ry="15"/></g><g stroke="#5ab0ff" stroke-width="4" stroke-linecap="round"><path d="M250 88l-8 18M280 90l-8 18M310 88l-8 18"/></g>`,
   'tema-api':`<defs><radialGradient id="n"><stop offset="0" stop-color="#ffd27a"/><stop offset=".45" stop-color="#ff7a1a" stop-opacity=".8"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient></defs><g fill="url(#n)"><circle cx="300" cy="70" r="60"/><circle cx="232" cy="92" r="30"/><circle cx="356" cy="36" r="24"/><circle cx="180" cy="48" r="12"/></g>`
@@ -236,7 +236,7 @@ const luntur = (c, a='66') => new echarts.graphic.LinearGradient(0,0,0,1,[{offse
 // cincin penunjuk: nilai terhadap maksimum
 function cincin(id, nilai, maks, teks, sub, warnaCincin){
   grafik(id, {tooltip:{show:false}, series:[{type:'gauge', startAngle:90, endAngle:-270, min:0, max:maks, radius:'100%',
-    pointer:{show:false}, progress:{show:true, roundCap:true, width:12, itemStyle:{color:warnaCincin, shadowBlur: gelap() ? 14 : 0, shadowColor:warnaCincin}},
+    pointer:{show:false}, progress:{show:true, roundCap:nilai > 0, width:12, itemStyle:{color:warnaCincin, shadowBlur: gelap() ? 14 : 0, shadowColor:warnaCincin}},
     axisLine:{lineStyle:{width:12, color:[[1, warna('kisi')]]}}, splitLine:{show:false}, axisTick:{show:false}, axisLabel:{show:false},
     title:{offsetCenter:[0,'26%'], color:warna('redup'), fontSize:11},
     detail:{offsetCenter:[0,'-8%'], fontSize:28, fontWeight:700, color:warna('teks'), formatter:() => teks},
@@ -262,14 +262,14 @@ function mini(id, D, k, skala=1){
 // sub-indeks AQI per polutan (batas sama dengan notebook 03)
 const AQI_POLUTAN = [['PM2.5','pm2_5_mean',1,1,[9,35.4,55.4,125.4,225.4,325.4],[0,9.1,35.5,55.5,125.5,225.5]],
   ['PM10','pm10_mean',1,0,[54,154,254,354,424,604],[0,55,155,255,355,425]],
-  ['Oâ‚ƒ','ozone_8jam_max',24.45/48/1000,3,[.054,.070,.085,.105,.200],[0,.055,.071,.086,.106]],
+  ['O\u2083','ozone_8jam_max',24.45/48/1000,3,[.054,.070,.085,.105,.200],[0,.055,.071,.086,.106]],
   ['CO','carbon_monoxide_8jam_max',24.45/28.01/1000,1,[4.4,9.4,12.4,15.4,30.4,50.4],[0,4.5,9.5,12.5,15.5,30.5]],
-  ['NOâ‚‚','nitrogen_dioxide_max',24.45/46.01,0,[53,100,360,649,1249,2049],[0,54,101,361,650,1250]],
-  ['SOâ‚‚','sulphur_dioxide_max',24.45/64.07,0,[35,75,185,304],[0,36,76,186]]];
+  ['NO\u2082','nitrogen_dioxide_max',24.45/46.01,0,[53,100,360,649,1249,2049],[0,54,101,361,650,1250]],
+  ['SO\u2082','sulphur_dioxide_max',24.45/64.07,0,[35,75,185,304],[0,36,76,186]]];
 function subIndeks(v, [nama,,kali,des,hi,lo]){
   const c = Math.floor(Math.max(v*kali,0) * 10**des + 1e-9) / 10**des, ind = [[0,50],[51,100],[101,150],[151,200],[201,300],[301,500]];
   const i = hi.findIndex(x => c <= x);
-  if (i < 0) return nama === 'SOâ‚‚' ? 200 : nama === 'Oâ‚ƒ' ? 300 : 500;
+  if (i < 0) return nama === 'SO\u2082' ? 200 : nama === 'O\u2083' ? 300 : 500;
   return Math.round((ind[i][1]-ind[i][0]) / (hi[i]-lo[i]) * (c-lo[i]) + ind[i][0]);
 }
 
@@ -307,8 +307,8 @@ function tabelRentang(D, cocok){
   const sk = k => k.startsWith('peluang') ? 100 : 1;
   return `<table><tr><th>Variabel</th>${satuHari() ? '<th>Nilai</th><th>Normal</th>' : '<th>Rerata / total</th><th>Terendah</th><th>Tertinggi</th><th>Normal</th><th>Hari tersedia</th>'}</tr>` +
     baris.map(([k,s]) => `<tr><td>${label(k)}${s.ramal ? ' <span class="tanda">ramalan</span>' : ''}</td>` + (satuHari()
-      ? `<td>${fmt(s.nilai*sk(k),2)}</td><td>${ketNormal(s) || 'â€“'}</td>`
-      : `<td>${s.total ? 'total ' : ''}${fmt(s.nilai*sk(k),2)}</td><td>${fmt(s.terendah*sk(k),2)}</td><td>${fmt(s.tertinggi*sk(k),2)}</td><td>${ketNormal(s) || 'â€“'}</td><td>${s.hari}</td>`) + '</tr>').join('') + '</table>';
+      ? `<td>${fmt(s.nilai*sk(k),2)}</td><td>${ketNormal(s) || '\u2013'}</td>`
+      : `<td>${s.total ? 'total ' : ''}${fmt(s.nilai*sk(k),2)}</td><td>${fmt(s.terendah*sk(k),2)}</td><td>${fmt(s.tertinggi*sk(k),2)}</td><td>${ketNormal(s) || '\u2013'}</td><td>${s.hari}</td>`) + '</tr>').join('') + '</table>';
 }
 
 function petaDasar(id){
