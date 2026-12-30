@@ -1,15 +1,15 @@
-/* Tema dasar (Ringkasan): putih lavender */
-:root{--latar:#f3f2f8;--kartu:#fff;--teks:#1d1b2e;--redup:#6b6880;--garis:#e9e7f2;--utama:#6a5ae0;--utama-muda:#efedfd;
-  --seri1:#6a5ae0;--seri2:#eb6834;--kisi:#eeecf5;--bayang:0 8px 28px rgba(80,66,160,.09);--isian:#fff;--hero:linear-gradient(120deg,#fff 30%,#e9e6fd)}
-/* Kualitas udara: langit dan angin */
-.tema-udara{--latar:linear-gradient(180deg,#cfeafb 0,#eaf7fc 380px,#f4fbfd 100%);--kartu:rgba(255,255,255,.82);--teks:#0f2c3f;--redup:#51707f;--garis:#d7ebf3;
-  --utama:#0e86b4;--utama-muda:#dff1f9;--seri1:#0e86b4;--kisi:#e2eff5;--bayang:0 10px 30px rgba(14,110,150,.12);--hero:linear-gradient(115deg,#7cc8ee,#b9e6f3 55%,#e9fbf7)}
+/* Semua tema berlatar tua. Ringkasan: abu-abu tua keunguan */
+:root{color-scheme:dark;--latar:linear-gradient(180deg,#191822,#232132 500px,#191822);--kartu:#2a2839;--teks:#f1eff9;--redup:#b0acc6;--garis:#423f59;--utama:#a99cff;--utama-muda:#3b3660;
+  --seri1:#8b7cf0;--seri2:#d9702c;--kisi:#3a3751;--bayang:0 10px 30px rgba(0,0,0,.35);--isian:#222030;--hero:linear-gradient(120deg,#4a4470,#322f4a 55%,#262436)}
+/* Kualitas udara: hijau toska dan biru lembut */
+.tema-udara{--latar:linear-gradient(180deg,#06252b,#0a3138 500px,#082830);--kartu:#0f3d44;--teks:#e8fbf9;--redup:#9fcbcb;--garis:#1f5c64;--utama:#4fd8c6;--utama-muda:#14525a;
+  --seri1:#17a08f;--seri2:#d9702c;--kisi:#1b525a;--isian:#0b323a;--hero:linear-gradient(115deg,#138a7d,#1d6f8c 55%,#2a5480)}
 /* Cuaca: biru tua hujan */
 .tema-cuaca{--latar:linear-gradient(180deg,#0b1a33,#0e2242 500px,#0b1a33);--kartu:#132746;--teks:#eaf2ff;--redup:#9fb4d4;--garis:#223b63;--utama:#5ab0ff;--utama-muda:#1c3960;
-  --seri1:#3987e5;--seri2:#d95926;--kisi:#1f375c;--bayang:0 10px 30px rgba(0,0,0,.35);--isian:#0f213e;--hero:linear-gradient(120deg,#1d3f73,#16305a 55%,#0f2344);color-scheme:dark}
-/* Titik panas: gelap dengan nyala jingga */
-.tema-api{--latar:radial-gradient(1100px 500px at 80% -10%,#3a1c0c,transparent),#101012;--kartu:#1a1a1e;--teks:#f6f1ec;--redup:#a9a09a;--garis:#2c2b31;--utama:#ff8a2a;--utama-muda:#35231a;
-  --seri1:#d95926;--seri2:#3987e5;--kisi:#2a292f;--bayang:0 10px 34px rgba(0,0,0,.55);--isian:#141417;--hero:linear-gradient(120deg,#2a150b,#1a1a1e 60%);color-scheme:dark}
+  --seri1:#3987e5;--seri2:#d95926;--kisi:#1f375c;--isian:#0f213e;--hero:linear-gradient(120deg,#1d3f73,#16305a 55%,#0f2344)}
+/* Titik panas: merah marun, jingga, kuning */
+.tema-api{--latar:radial-gradient(1100px 520px at 85% -10%,#7a2a0e,transparent),linear-gradient(180deg,#22090c,#2b0c0e 500px,#200809);--kartu:#3a1211;--teks:#fff4e8;--redup:#e0b39a;--garis:#66271f;
+  --utama:#ffb02e;--utama-muda:#5c2314;--seri1:#ee7420;--seri2:#c73e63;--kisi:#57201a;--isian:#2d0d0d;--hero:linear-gradient(115deg,#8f1d22,#b4471a 55%,#8a5a0c)}
 
 *{box-sizing:border-box}
 html{min-height:100%}
@@ -20,13 +20,13 @@ body{margin:0;min-height:100vh;background:var(--latar);color:var(--teks);font:15
 nav{display:flex;flex-wrap:wrap;gap:6px}
 nav a{color:var(--redup);text-decoration:none;padding:6px 16px;border-radius:99px;border:1px solid var(--garis);background:var(--kartu)}
 nav a.aktif{color:#fff;background:var(--utama);border-color:var(--utama);font-weight:600}
-.tema-api nav a.aktif,.tema-cuaca nav a.aktif{color:#101012}
+nav a.aktif{color:#14121c}
 main{padding:0 24px 16px}
 footer{padding:16px 24px;color:var(--redup);font-size:13px}
 .hero{position:relative;overflow:hidden;border-radius:22px;padding:22px 26px;margin-bottom:12px;background:var(--hero);box-shadow:var(--bayang)}
 .hero h1{margin:0;font-size:30px;line-height:1.2;letter-spacing:-.01em;position:relative}
 .hero p{margin:4px 0 0;color:var(--redup);position:relative;max-width:640px}
-.tema-udara .hero p{color:#17475c}
+.hero p{color:#e4e2f2}
 .hero svg{position:absolute;right:0;top:0;height:100%;max-width:55%;pointer-events:none}
 h2{font-size:14px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.06em;color:var(--redup)}
 .redup{color:var(--redup);font-size:13px}
@@ -51,8 +51,11 @@ button{cursor:pointer;border-radius:99px}button:hover{border-color:var(--utama);
 .hari b{display:block;font-size:13px}.hari .angka{font-size:26px;margin-top:4px}
 .grafik{width:100%;height:320px}
 .peta{width:100%;height:460px;border-radius:14px}
-.tema-api .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
-.tema-api .leaflet-container{background:#141417}
+.leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) grayscale(.7) sepia(.25) hue-rotate(205deg) brightness(.85)}
+.tema-udara .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) grayscale(.6) sepia(.5) hue-rotate(130deg) brightness(.85)}
+.tema-cuaca .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85)}
+.tema-api .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) grayscale(.8) sepia(.7) hue-rotate(-25deg) saturate(1.4) brightness(.75)}
+.leaflet-container{background:var(--isian)}
 .gulir{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--garis);vertical-align:top}
