@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kualitas Udara · Udara, Cuaca &amp; Titik Panas Indonesia</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="css/gaya.css">
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/umum.js"></script>
+</head>
+<body>
+<main>
+<h1>Kualitas udara</h1>
+<div class="pilihan" id="filter"></div>
+<div id="status"></div>
+<p class="redup">AQI dihitung dari polutan memakai batas US EPA, bukan ISPU. Data udara tersedia sejak Agustus 2022.</p>
+<div class="dua">
+<section class="kartu"><h2>AQI</h2><div id="aqi" class="grafik"></div></section>
+<section class="kartu"><h2>Polutan</h2><div class="pilihan"><select id="var" aria-label="Polutan"></select></div><div id="ramal" class="grafik"></div></section>
+</div>
+<section class="kartu"><h2 id="judul"></h2><div class="gulir" id="tabel"></div></section>
+<script>
+const COCOK = k => /^(pm|carbon|nitrogen|sulphur|ozone|dust|uv_|us_aqi|aqi$|jam_data|exceeds)/.test(k);
+mulai('udara.html', async ({w, r}) => {
+  const s = document.getElementById('var');
+  if (!s.options.length) s.innerHTML = ['pm2_5_mean','pm10_mean','ozone_8jam_max','carbon_monoxide_8jam_max','nitrogen_dioxide_max','sulphur_dioxide_max'].map(k => `<option value="${k}">${label(k)}</option>`).join('');
+  s.onchange = () => grafikRentang('ramal', w, r, s.value);
+  await grafikRentang('aqi', w, r, 'aqi'); await s.onchange();
+  const D = await dataWilayah(w, r, rentang.dari, rentang.sampai);
+  document.getElementById('judul').textContent = 'Semua variabel udara, ' + namaRentang();
+  document.getElementById('tabel').innerHTML = tabelRentang(D, COCOK);
+});
+</script>
+</main>
+</body>
+</html>

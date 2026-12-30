@@ -1,0 +1,7 @@
+# data mentah dan hasil antara tidak dimasukkan ke repo
+*.parquet
+*.csv
+model/
+olahan/
+.ipynb_checkpoints/
+kaggle.json

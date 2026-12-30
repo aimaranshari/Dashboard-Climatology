@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Titik Panas · Udara, Cuaca &amp; Titik Panas Indonesia</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="css/gaya.css">
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/umum.js"></script>
+</head>
+<body>
+<main>
+<h1>Titik panas</h1>
+<div class="pilihan" id="filter"></div>
+<div id="status"></div>
+<p class="redup">Titik panas adalah deteksi anomali panas oleh satelit (VIIRS), bukan jumlah kejadian kebakaran. Data tersedia sejak 2012.</p>
+<section class="kartu"><h2 id="judul-peta"></h2><div id="peta" class="peta" style="height:480px"></div><p class="redup" id="ket"></p></section>
+<div class="dua">
+<section class="kartu"><h2>Jumlah titik panas</h2><div id="ramal" class="grafik" style="height:640px"></div></section>
+<section class="kartu"><h2 id="judul-banding"></h2><div id="banding" class="grafik" style="height:640px"></div></section>
+</div>
+<section class="kartu"><h2 id="judul"></h2><div class="gulir" id="tabel"></div></section>
+<script>
+const el = id => document.getElementById(id);
+let peta, lapis;
+const akhirBulan = (t,b) => new Date(Date.UTC(t,b,0)).toISOString().slice(0,10);
+async function gambarPeta(meta){
+  peta ??= petaDasar('peta');
+  const {dari, sampai} = rentang;
+  el('judul-peta').textContent = 'Peta seluruh Indonesia, ' + namaRentang();
+  const hapus = () => { lapis?.remove(); lapis = L.layerGroup().addTo(peta); };
+  if (dari > meta.akhir_titik || sampai < meta.awal_titik){ hapus(); el('ket').textContent = 'Tidak ada data titik panas pada tanggal ini (peta tidak memuat ramalan).'; return; }
+  if (dari >= meta.awal_terkini){                       // 7 hari terakhir: tampilkan titik asli
+    const d = await ambil('titik/terkini.json'); hapus();
+    const t = d.data.filter(x => x[2] >= dari && x[2] <= sampai);
+    for (const [lat,lon,tg,sat,frp,yakin] of t)
+      L.circleMarker([lat,lon], {radius:4, stroke:false, fillColor:'#c22f16', fillOpacity:.75})
+        .bindPopup(`${tgl(tg)}<br>${sat}<br>FRP: ${fmt(frp)} MW<br>Keyakinan: ${yakin}`).addTo(lapis);
+    el('ket').textContent = `${fmt(t.length,0)} deteksi dari semua satelit (belum dirata-rata). Klik titik untuk rincian.`;
+    return;
+  }
+  // bulan yang tercakup penuh memakai file tahunan; bulan yang terpotong memakai file harian
+  const a = dari < meta.awal_titik ? meta.awal_titik : dari, b = sampai > meta.akhir_titik ? meta.akhir_titik : sampai;
+  const kasar = selisih(a,b) > 366, ukuran = kasar ? .25 : .1, petak = new Map();
+  const tambah = (lat,lon,n) => { const k = (Math.floor(lat/ukuran)+.5)*ukuran + ',' + (Math.floor(lon/ukuran)+.5)*ukuran; petak.set(k, (petak.get(k)||0)+n); };
+  const tugas = [];
+  for (const th of tahunAntara(a,b)){
+    const penuh = new Set();
+    for (let bl = 1; bl <= 12; bl++){
+      const x = `${th}-${String(bl).padStart(2,'0')}`, m = x + '-01', z = akhirBulan(th,bl);
+      if (z < a || m > b) continue;
+      if (m >= a && z <= b) penuh.add(bl);
+      else tugas.push(ambil(`titik/${x}.json`, true).then(d => d?.data.forEach(p => { const t = `${x}-${String(p[2]).padStart(2,'0')}`; if (t >= a && t <= b) tambah(p[0],p[1],p[3]); })));
+    }
+    if (penuh.size) tugas.push(ambil(`titik/${th}.json`, true).then(d => d?.data.forEach(p => { if (penuh.has(p[2])) tambah(p[0],p[1],p[3]); })));
+  }
+  await Promise.all(tugas); hapus();
+  const urut = [...petak.values()].sort((x,y) => x-y), q = f => urut[Math.floor(f*(urut.length-1))] ?? 0;
+  const batas = [...new Set([q(.5), q(.75), q(.9), q(.97)])].filter(x => x < urut.at(-1)), warna = ['#f9d98a','#f4a54a','#e8682a','#c22f16','#7a0c0c'];
+  for (const [k,n] of petak){
+    const [lat,lon] = k.split(',').map(Number), s = ukuran/2;
+    L.rectangle([[lat-s,lon-s],[lat+s,lon+s]], {stroke:false, fillColor:warna[batas.filter(x => n > x).length], fillOpacity:.85}).bindTooltip(`${fmt(n,1)} deteksi`).addTo(lapis);
+  }
+  el('ket').innerHTML = `Tiap kotak sekitar ${kasar ? 28 : 11} km (rata-rata antarsatelit). Warna mengikuti sebaran pada rentang ini: ` +
+    warna.slice(0, batas.length + 1).map((c,i) => `<span style="color:${c}">■</span> ${i < batas.length ? 'sampai ' + fmt(batas[i]) : batas.length ? 'di atas ' + fmt(batas.at(-1)) : 'semua petak'}`).join(' &nbsp;') + ' deteksi.';
+}
+async function banding(meta, ramalan){
+  const {dari, sampai} = rentang;
+  const tahun = (await Promise.all(tahunAntara(dari,sampai).map(t => ambil(`ringkasan/${t}.json`, true)))).filter(Boolean);
+  const data = meta.wilayah.map(x => {
+    const nilai = new Map();
+    for (const d of tahun) d.tanggal.forEach((t,i) => { const v = d.wilayah[x.nama]?.jumlah_titik_panas[i]; if (v != null && t >= dari && t <= sampai) nilai.set(t,v); });
+    const p = ramalan[x.nama]?.jumlah_titik_panas;
+    p?.tanggal.forEach((t,i) => { if (!nilai.has(t) && t > p.data_sampai && t >= dari && t <= sampai && t <= BATAS) nilai.set(t, p.harian[i]); });
+    return [x.nama, Math.round(jumlahkan([...nilai.values()])*10)/10];
+  }).sort((a,b) => a[1]-b[1]);
+  el('judul-banding').textContent = 'Perbandingan wilayah, ' + namaRentang();
+  grafik('banding', {xAxis:sumbuY('deteksi'), yAxis:{type:'category', data:data.map(x=>x[0]), axisLabel:{width:130, overflow:'break', fontSize:11, interval:0}},
+    grid:{left:8,right:24,top:24,bottom:8,containLabel:true}, series:[{name:'Total', type:'bar', data:data.map(x => x[1])}]});
+}
+mulai('titik-panas.html', async ({meta, ramalan, w, r}) => {
+  await gambarPeta(meta);
+  await grafikRentang('ramal', w, r, 'jumlah_titik_panas');
+  await banding(meta, ramalan);
+  const D = await dataWilayah(w, r, rentang.dari, rentang.sampai);
+  el('judul').textContent = 'Semua variabel titik panas, ' + namaRentang();
+  el('tabel').innerHTML = tabelRentang(D, k => /titik_panas|suomi|noaa/.test(k));
+});
+</script>
+</main>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cuaca · Udara, Cuaca &amp; Titik Panas Indonesia</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="css/gaya.css">
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/umum.js"></script>
+</head>
+<body>
+<main>
+<h1>Cuaca</h1>
+<div class="pilihan" id="filter"></div>
+<div id="status"></div>
+<div class="dua">
+<section class="kartu"><h2>Suhu maksimum</h2><div id="suhu" class="grafik"></div></section>
+<section class="kartu"><h2>Curah hujan</h2><div id="hujan" class="grafik"></div></section>
+</div>
+<section class="kartu"><h2>Variabel lain</h2><div class="pilihan"><select id="var" aria-label="Variabel"></select></div><div id="ramal" class="grafik"></div></section>
+<section class="kartu"><h2 id="judul"></h2><div class="gulir" id="tabel"></div></section>
+<script>
+const COCOK = k => /^(temperature|precipitation|wind|shortwave|et0|weather|hari_hujan|peluang_hujan)/.test(k);
+mulai('cuaca.html', async ({w, r}) => {
+  const s = document.getElementById('var');
+  if (!s.options.length) s.innerHTML = ['temperature_2m_min','temperature_2m_mean','wind_speed_10m_max','wind_gusts_10m_max','precipitation_hours','shortwave_radiation_sum','et0_fao_evapotranspiration','peluang_hujan'].map(k => `<option value="${k}">${label(k)}</option>`).join('');
+  s.onchange = () => grafikRentang('ramal', w, r, s.value);
+  await grafikRentang('suhu', w, r, 'temperature_2m_max'); await grafikRentang('hujan', w, r, 'precipitation_sum'); await s.onchange();
+  const D = await dataWilayah(w, r, rentang.dari, rentang.sampai);
+  document.getElementById('judul').textContent = 'Semua variabel cuaca, ' + namaRentang();
+  document.getElementById('tabel').innerHTML = tabelRentang(D, COCOK);
+});
+</script>
+</main>
+</body>
+</html>
