@@ -47,7 +47,7 @@ mulai('udara.html', async ({w, r}) => {
   const sub = AQI_POLUTAN.map(p => { const d = D.deret(p[1]); return d.length ? Math.round(rerata(d.map(x => subIndeks(x.v,p)))) : 0; });
   const maks = Math.max(100, Math.ceil(Math.max(...sub)/50)*50);
   grafik('radar', {tooltip:{trigger:'item'}, radar:{radius:'66%', indicator:AQI_POLUTAN.map(p => ({name:p[0], max:maks})), axisName:{color:warna('teks')},
-      splitLine:{lineStyle:{color:warna('garis')}}, splitArea:{areaStyle:{color:['#ffffff00','#0e86b40a']}}, axisLine:{lineStyle:{color:warna('garis')}}},
+      splitLine:{lineStyle:{color:warna('garis')}}, splitArea:{areaStyle:{color:['#ffffff00','#ffffff0a']}}, axisLine:{lineStyle:{color:warna('garis')}}},
     series:[{type:'radar', symbolSize:6, areaStyle:{color:warna('seri1') + '40'}, lineStyle:{width:2}, data:[{value:sub, name: satuHari() ? 'Sub-indeks' : 'Sub-indeks rerata'}]}]});
 
   const akhir = rentang.sampai; let awal = tambahHari(akhir,-364); if (awal < AWAL) awal = AWAL;
@@ -55,7 +55,7 @@ mulai('udara.html', async ({w, r}) => {
   grafik('kalender', {tooltip:{trigger:'item', formatter:p => `${tgl(p.value[0])}: AQI ${p.value[1]} (${kategori(p.value[1])[1]})`},
     visualMap:{show:false, type:'piecewise', pieces:[{lte:50,color:'#00E400'},{gt:50,lte:100,color:'#FFFF00'},{gt:100,lte:150,color:'#FF7E00'},{gt:150,lte:200,color:'#FF0000'},{gt:200,lte:300,color:'#8F3F97'},{gt:300,color:'#7E0023'}]},
     calendar:{range:[awal,akhir], top:28, left:40, right:10, cellSize:['auto',22], splitLine:{lineStyle:{color:warna('utama'), opacity:.35}},
-      itemStyle:{color:'transparent', borderColor:'#fff', borderWidth:3}, dayLabel:{color:warna('redup'), nameMap:['M','S','S','R','K','J','S']},
+      itemStyle:{color:'transparent', borderColor:warna('kartu'), borderWidth:3}, dayLabel:{color:warna('redup'), nameMap:['M','S','S','R','K','J','S']},
       monthLabel:{color:warna('redup'), nameMap:['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des']}, yearLabel:{show:false}},
     series:[{type:'heatmap', coordinateSystem:'calendar', data:K.deret('aqi').map(x => [x.t, Math.round(x.v)])}]});
   await grafikRentang('aqi', w, r, 'aqi'); await s.onchange();
