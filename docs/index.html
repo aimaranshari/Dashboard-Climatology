@@ -9,36 +9,43 @@
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="js/umum.js"></script>
 </head>
-<body>
+<body class="tema-ringkasan">
 <main>
-<h1>Ringkasan</h1>
+<div id="hero"></div>
 <div class="pilihan" id="filter"></div>
 <div id="status"></div>
 <div id="awas"></div>
 <h2 id="judul"></h2>
 <div class="kisi" id="kartu"></div>
+<section class="kartu" id="bagian-strip"><h2>Ramalan 7 hari</h2><div class="strip" id="strip"></div></section>
 <div class="dua">
-<section class="kartu"><h2 id="judul-tabel"></h2><div class="gulir" id="tabel"></div></section>
+<section class="kartu" id="bagian-tabel"><h2 id="judul-tabel"></h2><div class="gulir" id="tabel"></div></section>
 <section class="kartu"><h2 id="judul-peta"></h2><div id="peta" class="peta"></div><p class="redup">Klik lingkaran untuk memilih wilayah. Abu-abu berarti tidak ada data.</p></section>
 </div>
 <script>
 let peta, lapis;
 const el = id => document.getElementById(id);
+el('hero').innerHTML = hero('Ringkasan', 'Kualitas udara, cuaca, dan titik panas dalam satu layar.');
 const tandaRamal = s => s?.ramal ? ' <span class="tanda">ramalan</span>' : '';
 function kartu(D){
   const k = n => rangkum(D,n), a = k('aqi'), lo = k('temperature_2m_min'), hi = k('temperature_2m_max'), mm = k('precipitation_sum'),
-    hh = k('hari_hujan'), angin = k('wind_speed_10m_max'), uv = k('uv_index_max'), j = k('jumlah_titik_panas'), q = k('peluang_titik_panas');
-  const kotak = (judul, s, isi) => `<div class="kartu"><h2>${judul}${tandaRamal(s)}</h2>${s ? isi : '<p class="redup">Data tidak tersedia pada tanggal ini.</p>'}</div>`;
-  const satu = satuHari();
-  return kotak('Kualitas udara', a, a && `<div class="cincin" style="--p:${Math.min(100,a.nilai/3)};--w:${a.nilai>50 ? '#f08a24' : '#2fbf71'}"><div class="angka">${fmt(a.nilai,0)}</div></div>${lencana(Math.round(a.nilai))}
-      <p>${satu ? kategori(Math.round(a.nilai))[4] : `AQI rerata. Tertinggi ${fmt(a.tertinggi,0)}, ${a.v.filter(x => x>100).length} hari di atas 100.`}</p>
-      <div class="redup">${satu ? 'Polutan utama: ' + (D.polutan(rentang.dari) ?? '–') : `${a.hari} hari tersedia`}. ${ketNormal(a)}</div>`) +
-    kotak('Cuaca', hi, hi && `<div class="angka">${fmt(lo?.nilai)}–${fmt(hi.nilai)} °C</div>
-      <p>${satu ? 'Curah hujan' : 'Total curah hujan'} <b>${fmt(mm?.nilai)} mm</b> <span class="redup">${ketNormal(mm)}</span><br>
-      ${satu ? (hh?.ramal ? `Peluang hujan ${fmt(hh.nilai*100,0)}%` : hh?.nilai ? 'Terjadi hujan' : 'Tidak hujan') : `${hh?.ramal ? 'Perkiraan hari hujan' : 'Hari hujan'} ${fmt(hh?.nilai)} dari ${hh?.hari ?? 0}`}<br>
-      ${satu ? 'Angin sampai' : 'Angin maksimum rerata'} ${fmt(angin?.nilai)} km/jam<br>${satu ? 'Indeks UV' : 'Indeks UV rerata'} ${fmt(uv?.nilai)}</p>`) +
-    kotak('Titik panas', j, j && `<div class="angka">${fmt(j.nilai,0)}</div><p>${satu ? 'deteksi' : 'total deteksi'}${satu && q ? `, peluang ada ${fmt(q.nilai*100,0)}%` : ''}</p>
-      <div class="redup">${ketNormal(j)}</div>`);
+    hh = k('hari_hujan'), angin = k('wind_speed_10m_max'), uv = k('uv_index_max'), j = k('jumlah_titik_panas'), q = k('peluang_titik_panas'), satu = satuHari();
+  const kotak = (judul, s, id, isi, bawah) => `<div class="kartu"><h2>${judul}${tandaRamal(s)}</h2>${s
+    ? `<div class="duo"><div><div class="cincin" id="c-${id}"></div></div><div>${isi}</div></div><div class="mini" id="m-${id}"></div><div class="redup">${bawah}</div>`
+    : '<p class="redup">Data tidak tersedia pada tanggal ini.</p>'}</div>`;
+  el('kartu').innerHTML =
+    kotak('Kualitas udara', a, 'udara', a && `${lencana(Math.round(a.nilai))}<p>${satu ? kategori(Math.round(a.nilai))[4] : `Tertinggi ${fmt(a.tertinggi,0)}, ${a.v.filter(x => x>100).length} hari di atas 100.`}</p>`,
+      a && `${satu ? 'Polutan utama: ' + (D.polutan(rentang.dari) ?? '–') + '.' : `${a.hari} hari.`} ${ketNormal(a)}`) +
+    kotak('Cuaca', hi, 'cuaca', hi && `<div class="angka">${fmt(lo?.nilai)}–${fmt(hi.nilai)} <small>°C</small></div>
+      <p>${satu ? 'Hujan' : 'Total hujan'} <b>${fmt(mm?.nilai)} mm</b><br>Angin ${fmt(angin?.nilai)} km/jam<br>Indeks UV ${fmt(uv?.nilai)}</p>`, mm && `Hujan: ${ketNormal(mm)}`) +
+    kotak('Titik panas', j, 'api', j && `<div class="angka">${fmt(j.nilai,0)} <small>deteksi</small></div><p>${satu ? (q ? `Peluang ada titik panas ${fmt(q.nilai*100,0)}%.` : 'Jumlah pada hari ini.') : `Total dalam ${j.hari} hari.`}</p>`, j && ketNormal(j));
+  if (a) cincin('c-udara', a.nilai, 300, fmt(a.nilai,0), satu ? 'AQI' : 'AQI rerata', kategori(Math.round(a.nilai))[2]);
+  if (hi){
+    if (!hh) cincin('c-cuaca', 0, 1, '–', 'hujan', '#2a78d6');
+    else if (satu && !hh.ramal) cincin('c-cuaca', mm?.nilai ?? 0, 50, fmt(mm?.nilai), 'mm hujan', '#2a78d6');
+    else cincin('c-cuaca', satu ? hh.nilai : hh.nilai/hh.hari, 1, fmt((satu ? hh.nilai : hh.nilai/hh.hari)*100,0) + '%', satu ? 'peluang hujan' : 'hari hujan', '#2a78d6');
+  }
+  if (j) cincin('c-api', j.normal ? j.nilai/j.normal : (j.nilai ? 2 : 0), 2, j.normal ? fmt(j.nilai/j.normal*100,0) + '%' : fmt(j.nilai,0), j.normal ? 'dari normal' : 'deteksi', '#eb6834');
 }
 function tabelHarian(D, hari){
   const c = (k,t,f) => { const x = D.nilai(k,t); return x ? f(x.v) : '–'; };
@@ -70,18 +77,27 @@ async function gambarPeta(meta, ramalan, w, dari, sampai){
 mulai('index.html', async ({meta, ramalan, w, r}) => {
   const besok = tambahHari(TERKINI,1);
   const D = await dataWilayah(w, r, rentang.dari, rentang.bawaan ? BATAS : rentang.sampai);
-  // peringatan: bawaan = H+1; pilihan sendiri = semua hari dalam rentang
   const cek = rentang.bawaan ? [besok] : D.hari;
   const temuan = cek.flatMap(t => peringatan(D,t).map(p => ({t,p})));
   const judul = rentang.bawaan ? `Peringatan untuk ${tgl(besok)} (perkiraan)` : `Peringatan pada ${namaRentang()}`;
   el('awas').innerHTML = `<div class="kartu ${temuan.length ? 'awas' : 'aman'}"><h2>${judul}</h2>` + (temuan.length
     ? `<ul>${temuan.slice(-8).map(x => `<li>${rentang.bawaan || satuHari() ? '' : tgl(x.t) + ': '}${x.p}</li>`).join('')}</ul>${temuan.length > 8 ? `<div class="redup">${temuan.length} peringatan; ditampilkan 8 yang terbaru.</div>` : ''}`
-    : '<p>Tidak ada peringatan untuk wilayah ini.</p>') + '</div>';
+    : '<div>Tidak ada peringatan untuk wilayah ini.</div>') + '</div>';
   el('judul').textContent = rentang.bawaan ? `Terkini: ${tgl(TERKINI)}` : namaRentang();
-  el('kartu').innerHTML = kartu(D);
+  kartu(D);
+  let awalMini = tambahHari(rentang.sampai, -29); if (awalMini < AWAL) awalMini = AWAL;
+  const M = await dataWilayah(w, r, awalMini, rentang.sampai);
+  for (const [id,k] of [['udara','aqi'],['cuaca','precipitation_sum'],['api','jumlah_titik_panas']]) if (el('m-'+id)) mini('m-'+id, M, k);
+
+  el('bagian-strip').hidden = !rentang.bawaan;
+  el('bagian-tabel').hidden = rentang.bawaan;
+  el('bagian-tabel').parentElement.className = rentang.bawaan ? '' : 'dua';
   if (rentang.bawaan){
-    el('judul-tabel').textContent = 'Ramalan 7 hari';
-    el('tabel').innerHTML = tabelHarian(D, D.hari.slice(1));
+    const v = (k,t) => D.nilai(k,t)?.v;
+    el('strip').innerHTML = D.hari.slice(1).map(t => `<div class="hari"><b>${tgl(t).replace(/ \d{4}$/,'')}</b>
+      <div class="angka">${fmt(v('temperature_2m_max',t))}°</div><div class="redup">min ${fmt(v('temperature_2m_min',t))}°</div>
+      <div>${v('aqi',t) == null ? '–' : lencana(v('aqi',t)).replace(kategori(v('aqi',t))[1] + '</span>', 'AQI ' + fmt(v('aqi',t),0) + '</span>')}</div>
+      <div class="redup">hujan ${fmt(v('precipitation_sum',t))} mm${D.nilai('peluang_hujan',t)?.ramal ? ` (${fmt(v('peluang_hujan',t)*100,0)}%)` : ''}<br>titik panas ${fmt(v('jumlah_titik_panas',t),0)}</div></div>`).join('');
   } else if (D.hari.length <= 31){
     el('judul-tabel').textContent = 'Rincian harian';
     el('tabel').innerHTML = tabelHarian(D, D.hari);
