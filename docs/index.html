@@ -8,6 +8,18 @@
 <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="js/umum.js"></script>
+<style>
+.kartu.utama{border-top:6px solid var(--aksen);text-align:center;padding:22px 20px}
+.utama.udara{--aksen:#c3baff}.utama.hujan{--aksen:#5aa9ff}.utama.api{--aksen:#ff8a3d}
+.utama h2{font-size:17px}
+.besar{font-size:clamp(64px,7vw,104px);font-weight:800;line-height:1.05;color:var(--aksen);margin:6px 0}
+.besar small{font-size:22px;font-weight:600}
+.ket{font-size:17px;font-weight:600}
+.peringkat{text-align:left;margin-top:18px}
+.peringkat h3{font-size:14px;margin:0 0 6px;color:var(--redup)}
+.peringkat ol{list-style:none;margin:0;padding:0}
+.peringkat li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--garis)}
+</style>
 </head>
 <body class="tema-ringkasan">
 <main>
@@ -23,25 +35,31 @@ let peta, lapis;
 const el = id => document.getElementById(id);
 el('hero').innerHTML = hero('Ringkasan', 'Kualitas udara, cuaca, dan titik panas dalam satu layar.');
 const tandaRamal = s => s?.ramal ? ' <span class="tanda">ramalan</span>' : '';
+// Tiga tanggal teratas atau terbawah; nilai yang sama dengan urutan ketiga dihitung sebagai "tanggal lain"
+function peringkat(deret, desimal, sat, tertinggi){
+  const bulat = x => Number(x.v.toFixed(desimal));
+  const urut = [...deret].sort((a,b) => (tertinggi ? bulat(b) - bulat(a) : bulat(a) - bulat(b)) || b.t.localeCompare(a.t));
+  const tiga = urut.slice(0,3), lain = urut.slice(3).filter(x => bulat(x) === bulat(tiga[tiga.length-1])).length;
+  return `<div class="peringkat"><h3>${tertinggi ? '3 tertinggi' : '3 terendah'}</h3><ol>${tiga.map(x =>
+    `<li><span>${tgl(x.t)}${x.ramal ? ' <span class="tanda">ramalan</span>' : ''}</span><b>${fmt(x.v,desimal)}${sat}</b></li>`).join('')}</ol>${
+    lain ? `<div class="redup">+${fmt(lain,0)} tanggal lain bernilai ${fmt(bulat(tiga[tiga.length-1]),desimal)}${sat}</div>` : ''}</div>`;
+}
 function kartu(D){
-  const k = n => rangkum(D,n), a = k('aqi'), lo = k('temperature_2m_min'), hi = k('temperature_2m_max'), mm = k('precipitation_sum'),
-    hh = k('hari_hujan'), angin = k('wind_speed_10m_max'), uv = k('uv_index_max'), j = k('jumlah_titik_panas'), q = k('peluang_titik_panas'), satu = satuHari();
-  const kotak = (judul, s, id, isi, bawah) => `<div class="kartu"><h2>${judul}${tandaRamal(s)}</h2>${s
-    ? `<div class="duo"><div><div class="cincin" id="c-${id}"></div></div><div>${isi}</div></div><div class="mini" id="m-${id}"></div><div class="redup">${bawah}</div>`
-    : '<p class="redup">Data tidak tersedia pada tanggal ini.</p>'}</div>`;
+  const satu = satuHari(), jumlahHari = selisih(rentang.dari, rentang.sampai) + 1;
+  const kotak = (kunci, kelas, judul, keterangan, desimal, sat) => {
+    const x = rangkum(D,kunci);
+    if (!x) return `<div class="kartu utama ${kelas}"><h2>${judul}</h2><div class="besar">–</div><p class="redup">Data tidak tersedia.</p></div>`;
+    const deret = D.deret(kunci).filter(d => d.t >= rentang.dari && d.t <= rentang.sampai);
+    return `<div class="kartu utama ${kelas}"><h2>${judul}${tandaRamal(x)}</h2>
+      <div class="besar">${fmt(x.nilai,desimal)}${kunci === 'aqi' ? '' : ` <small>${sat.trim()}</small>`}</div>
+      <div class="ket">${kunci === 'aqi' ? lencana(Math.round(x.nilai)) + ' ' : ''}${keterangan}</div>
+      ${x.hari < jumlahHari ? `<div class="redup">Data tersedia ${fmt(x.hari,0)} dari ${fmt(jumlahHari,0)} hari.</div>` : ''}
+      ${satu ? '' : peringkat(deret, desimal, sat, true) + peringkat(deret, desimal, sat, false)}</div>`;
+  };
   el('kartu').innerHTML =
-    kotak('Kualitas udara', a, 'udara', a && `${lencana(Math.round(a.nilai))}<p>${satu ? kategori(Math.round(a.nilai))[4] : `Tertinggi ${fmt(a.tertinggi,0)}, ${a.v.filter(x => x>100).length} hari di atas 100.`}</p>`,
-      a && `${satu ? 'Polutan utama: ' + (D.polutan(rentang.dari) ?? '–') + '.' : `${a.hari} hari.`} ${ketNormal(a)}`) +
-    kotak('Cuaca', hi, 'cuaca', hi && `<div class="angka">${fmt(lo?.nilai)}–${fmt(hi.nilai)} <small>°C</small></div>
-      <p>${satu ? 'Hujan' : 'Total hujan'} <b>${fmt(mm?.nilai)} mm</b><br>Angin ${fmt(angin?.nilai)} km/jam<br>Indeks UV ${fmt(uv?.nilai)}</p>`, mm && `Hujan: ${ketNormal(mm)}`) +
-    kotak('Titik panas', j, 'api', j && `<div class="angka">${fmt(j.nilai,0)} <small>deteksi</small></div><p>${satu ? (q ? `Peluang ada titik panas ${fmt(q.nilai*100,0)}%.` : 'Jumlah pada hari ini.') : `Total dalam ${j.hari} hari.`}</p>`, j && ketNormal(j));
-  if (a) cincin('c-udara', a.nilai, 300, fmt(a.nilai,0), satu ? 'AQI' : 'AQI rerata', kategori(Math.round(a.nilai))[2]);
-  if (hi){
-    if (!hh) cincin('c-cuaca', 0, 1, '–', 'hujan', '#2a78d6');
-    else if (satu && !hh.ramal) cincin('c-cuaca', mm?.nilai ?? 0, 50, fmt(mm?.nilai), 'mm hujan', '#2a78d6');
-    else cincin('c-cuaca', satu ? hh.nilai : hh.nilai/hh.hari, 1, fmt((satu ? hh.nilai : hh.nilai/hh.hari)*100,0) + '%', satu ? 'peluang hujan' : 'hari hujan', '#2a78d6');
-  }
-  if (j) cincin('c-api', j.normal ? j.nilai/j.normal : (j.nilai ? 2 : 0), 2, j.normal ? fmt(j.nilai/j.normal*100,0) + '%' : fmt(j.nilai,0), j.normal ? 'dari normal' : 'deteksi', '#eb6834');
+    kotak('aqi', 'udara', 'Kualitas udara', satu ? 'AQI' : 'AQI rata-rata', 0, '') +
+    kotak('precipitation_sum', 'hujan', 'Curah hujan', satu ? 'Curah hujan pada tanggal ini' : 'Total curah hujan', 1, ' mm') +
+    kotak('jumlah_titik_panas', 'api', 'Titik panas', satu ? 'Titik panas terdeteksi' : 'Total titik panas terdeteksi', 1, ' deteksi');
 }
 async function gambarPeta(meta, ramalan, w, dari, sampai){
   const tahun = (await Promise.all(tahunAntara(dari,sampai).map(t => ambil(`ringkasan/${t}.json`, true)))).filter(Boolean);
@@ -65,10 +83,6 @@ mulai('index.html', async ({meta, ramalan, w, r}) => {
   const D = await dataWilayah(w, r, rentang.dari, rentang.bawaan ? BATAS : rentang.sampai);
   el('judul').textContent = rentang.bawaan ? `Terkini: ${tgl(TERKINI)}` : namaRentang();
   kartu(D);
-  let awalMini = tambahHari(rentang.sampai, -29); if (awalMini < AWAL) awalMini = AWAL;
-  const M = await dataWilayah(w, r, awalMini, rentang.sampai);
-  for (const [id,k] of [['udara','aqi'],['cuaca','precipitation_sum'],['api','jumlah_titik_panas']]) if (el('m-'+id)) mini('m-'+id, M, k);
-
   el('bagian-strip').hidden = !rentang.bawaan;
   if (rentang.bawaan){
     const v = (k,t) => D.nilai(k,t)?.v;
