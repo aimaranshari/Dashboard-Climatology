@@ -141,6 +141,7 @@ function peringatan(D, t){
 
 // ---------- kerangka halaman ----------
 async function mulai(halaman, gambar){
+  document.body.className = 't-' + ({'index.html':'ringkasan','udara.html':'udara','cuaca.html':'cuaca','titik-panas.html':'titik'}[halaman] || 'tentang');
   document.body.insertAdjacentHTML('afterbegin', `<header><div class="bar"><div class="judul">Udara, Cuaca &amp; Titik Panas Indonesia</div>
     <nav>${HALAMAN.map(([u,n]) => `<a href="${u}" class="${u===halaman?'aktif':''}">${n}</a>`).join('')}</nav></div></header>`);
   document.body.insertAdjacentHTML('beforeend', `<footer>Proyek magang, bukan informasi atau peringatan resmi BMKG. Untuk keputusan penting, ikuti kanal resmi.</footer>`);
@@ -206,13 +207,17 @@ async function mulai(halaman, gambar){
 const bagan = {};
 function grafik(id, opsi){
   const el = document.getElementById(id);
-  const c = bagan[id] ??= (() => { const x = echarts.init(el); new ResizeObserver(() => x.resize()).observe(el); return x; })();
-  c.setOption(Object.assign({color:['#2a78d6','#8a8f98'], tooltip:{trigger:'axis', valueFormatter:v => fmt(v,2)},
+  const css = k => getComputedStyle(document.body).getPropertyValue(k).trim();
+  const teks = css('--redup'), sumbu = {axisLabel:{color:teks}, axisLine:{lineStyle:{color:teks}}, splitLine:{lineStyle:{color:'rgba(128,140,160,.18)'}}, nameTextStyle:{color:teks}};
+  echarts.registerTheme('hal', {textStyle:{color:teks}, legend:{textStyle:{color:teks}}, categoryAxis:sumbu, valueAxis:sumbu});
+  const c = bagan[id] ??= (() => { const x = echarts.init(el, 'hal'); new ResizeObserver(() => x.resize()).observe(el); return x; })();
+  c.setOption(Object.assign({color:[css('--utama'), css('--utama2')], tooltip:{trigger:'axis', valueFormatter:v => fmt(v,2)},
     grid:{left:8,right:16,top:36,bottom:48,containLabel:true}}, opsi), true);
   return c;
 }
 const zum = () => [{type:'inside'}, {type:'slider', height:18, bottom:8}];
-const sumbuY = nama => ({type:'value', name:nama, nameTextStyle:{align:'left'}, splitLine:{lineStyle:{color:'#eceef1'}}});
+const sumbuY = nama => ({type:'value', name:nama, nameTextStyle:{align:'left'}});
+const gradasi = (atas, bawah) => ({type:'linear', x:0, y:0, x2:0, y2:1, colorStops:[{offset:0,color:atas},{offset:1,color:bawah}]});
 
 // Grafik satu variabel mengikuti rentang. Rentang pendek diberi konteks 30 hari; rentang > 2 tahun diringkas per bulan.
 async function grafikRentang(id, w, r, k){
@@ -236,6 +241,9 @@ async function grafikRentang(id, w, r, k){
   const batang = bulanan ? TOTAL(k) : /^(jumlah_|precipitation_sum)/.test(k);
   const seri = [{name:'Data', type:batang?'bar':'line', showSymbol:false, lineStyle:{width:2}, data:aktual, markArea:tanda}];
   if (ramal.some(v => v != null)) seri.push({name:'Ramalan', type:batang?'bar':'line', stack: batang?'s':undefined, symbolSize:6, lineStyle:{width:2,type:'dashed'}, itemStyle:{color:'#eb6834'}, data:ramal});
+  const warna = getComputedStyle(document.body).getPropertyValue('--utama').trim();
+  if (batang) seri[0].itemStyle = {borderRadius:[6,6,0,0], color:gradasi(warna, warna+'33')};
+  else Object.assign(seri[0], {smooth:true, areaStyle:{color:gradasi(warna+'66', warna+'00')}});
   if (batang && seri.length > 1) seri[0].stack = 's';
   grafik(id, {legend:{top:0,right:0}, xAxis:{type:'category', data:x}, yAxis:sumbuY(bulanan && TOTAL(k) ? 'total per bulan' : ''), series:seri, dataZoom:zum()});
 }
@@ -255,4 +263,14 @@ function petaDasar(id){
   const p = L.map(id, {preferCanvas:true}).setView([-2.3, 118], 5);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution:'&copy; OpenStreetMap'}).addTo(p);
   return p;
+}
+
+// Diagram mawar: rerata atau total tiap bulan selama 12 bulan terakhir
+async function mawar(id, w, r, k){
+  const D = await dataWilayah(w, r, tambahHari(TERKINI,-364), TERKINI), g = new Map();
+  for (const d of D.deret(k)){ const b = +d.t.slice(5,7); (g.get(b) ?? g.set(b,[]).get(b)).push(d.v); }
+  const nama = 'Jan Feb Mar Apr Mei Jun Jul Agu Sep Okt Nov Des'.split(' ');
+  grafik(id, {tooltip:{trigger:'item'}, color:['#33d6e0','#4c8dff','#7a6cff','#b16cea','#ff5e9c','#ff6b57','#ff9a1f','#ffc53d','#b8d94a','#4fca7a','#22b8a6','#2a9fd6'],
+    series:[{type:'pie', roseType:'area', radius:['18%','72%'], itemStyle:{borderRadius:6},
+      data:nama.map((n,i) => { const v = g.get(i+1) || []; return {name:n, value:+(((TOTAL(k) ? jumlahkan(v) : rerata(v)) || 0).toFixed(1))}; })}]});
 }
