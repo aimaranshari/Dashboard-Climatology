@@ -9,9 +9,9 @@
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="js/umum.js"></script>
 </head>
-<body>
+<body class="tema-ringkasan">
 <main>
-<h1>Tentang data dan model</h1>
+<div id="hero"></div>
 <div id="status"></div>
 <section class="kartu"><h2>Sumber</h2><p>Tiga dataset Kaggle dari pengguna <i>danielaijdkx</i>: cuaca harian kota di Indonesia, kualitas udara per jam, dan titik panas NASA FIRMS (VIIRS S-NPP dan NOAA-20).</p></section>
 <section class="kartu"><h2>Cara ramalan dibuat</h2><p>Untuk tiap variabel dilatih model LightGBM dan XGBoost. Pada tiap jarak ramalan (yang ditampilkan 1 sampai 7 hari) dipakai model yang galatnya lebih kecil pada data validasi. AQI dihitung dari ramalan polutan memakai batas US EPA.</p></section>
@@ -28,6 +28,7 @@
 <section class="kartu"><h2>Galat pada data uji</h2><p class="redup">MAE untuk nilai harian; RMSE untuk curah hujan, titik panas, dan peluang (skala 0 sampai 1). Makin kecil makin baik.</p><div class="gulir" id="eval"></div></section>
 <section class="kartu"><h2>Kota yang mewakili</h2><div class="gulir" id="kota"></div></section>
 <script>
+document.getElementById('hero').innerHTML = hero('Tentang Data', 'Sumber, cara meramal, dan keterbatasannya.');
 mulai('tentang.html', async ({meta}) => {
   const e = meta.evaluasi || [], t = [...new Set(e.map(x => x.target))];
   document.getElementById('eval').innerHTML = `<table><tr><th>Variabel</th><th>H+1</th><th>H+7</th></tr>${t.map(k =>
