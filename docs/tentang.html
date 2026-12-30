@@ -23,8 +23,7 @@
 <li>Ramalan dimulai dari tanggal data terakhir. Bila data lama tidak diperbarui, akurasinya turun.</li>
 <li>Rancangan model disesuaikan setelah hasil uji dilihat, jadi galat uji bisa sedikit terlalu optimistis.</li>
 <li>"Terkini" berarti tanggal data terakhir, bukan selalu hari ini.</li>
-<li>Peringatan muncul bila AQI di atas 100; curah hujan minimal 20 mm (untuk ramalan juga peluang minimal 80%); atau titik panas di atas normal (untuk ramalan juga peluang minimal 50%). Ambang ini buatan proyek, bukan ambang resmi.</li>
-<li>"Di atas" atau "di bawah normal" berarti selisih lebih dari 20% dari rerata musiman.</li></ul></section>
+<li>"Di atas" atau "di bawah normal" berarti selisih lebih dari 20% dari normal. Normal adalah rerata wilayah itu pada tanggal kalender yang sama dari semua tahun data yang tersedia, dihaluskan 31 hari. Ini bukan normal iklim resmi BMKG.</li></ul></section>
 <section class="kartu"><h2>Galat pada data uji</h2><p class="redup">MAE untuk nilai harian; RMSE untuk curah hujan, titik panas, dan peluang (skala 0 sampai 1). Makin kecil makin baik.</p><div class="gulir" id="eval"></div></section>
 <section class="kartu"><h2>Kota yang mewakili</h2><div class="gulir" id="kota"></div></section>
 <script>
