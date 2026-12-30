@@ -92,9 +92,9 @@ function komposisi(D){
   const total = per('jumlah').map(d => jumlahkan(d.map(x => x.v)));
   // persen harian ditimbang banyaknya deteksi hari itu
   const bagian = kolom => sat.reduce((jml,s) => jml + D.hari.reduce((a,t) => { const p = D.nilai(`persen_${kolom}_${s}`,t), n = D.nilai(`jumlah_${s}`,t); return p && n ? a + p.v*n.v/100 : a; }, 0), 0);
-  donat('siang', [{name:'Siang', color:'#d95926', value:Math.round(bagian('daynight_D'))}, {name:'Malam', color:'#3987e5', value:Math.round(bagian('daynight_N'))}], 'deteksi');
-  donat('yakin', [{name:'Tinggi', color:'#d95926', value:Math.round(bagian('confidence_h'))}, {name:'Sedang', color:'#3987e5', value:Math.round(bagian('confidence_n'))}, {name:'Rendah', color:'#199e70', value:Math.round(bagian('confidence_l'))}], 'deteksi');
-  donat('satelit', [{name:'S-NPP', color:'#d95926', value:total[0]}, {name:'NOAA-20', color:'#3987e5', value:total[1]}], fmt(total[0]+total[1],0));
+  donat('siang', [{name:'Siang', color:'#ee7420', value:Math.round(bagian('daynight_D'))}, {name:'Malam', color:'#c73e63', value:Math.round(bagian('daynight_N'))}], 'deteksi');
+  donat('yakin', [{name:'Tinggi', color:'#c73e63', value:Math.round(bagian('confidence_h'))}, {name:'Sedang', color:'#ee7420', value:Math.round(bagian('confidence_n'))}, {name:'Rendah', color:'#a68200', value:Math.round(bagian('confidence_l'))}], 'deteksi');
+  donat('satelit', [{name:'S-NPP', color:'#ee7420', value:total[0]}, {name:'NOAA-20', color:'#a68200', value:total[1]}], fmt(total[0]+total[1],0));
 }
 const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 async function musiman(meta, w, r){
@@ -106,7 +106,7 @@ async function musiman(meta, w, r){
     grid:{left:8,right:8,top:8,bottom:56,containLabel:true}, xAxis:{...sumbuX(BULAN.map(b => b.slice(0,3))), splitArea:{show:false}},
     yAxis:{type:'category', data:th, inverse:true, axisLabel:{color:warna('redup')}, axisLine:{show:false}, axisTick:{show:false}},
     visualMap:{min:0, max:Math.max(1, ...data.map(d => d[2])), orient:'horizontal', left:'center', bottom:0, calculable:true, textStyle:{color:warna('redup')},
-      inRange:{color:['#25201d','#6b2d10','#b84a14','#f07a22','#ffc04d','#fff0b0']}},
+      inRange:{color:['#4a1a18','#6b2d10','#b84a14','#f07a22','#ffc04d','#fff0b0']}},
     series:[{type:'heatmap', data, itemStyle:{borderColor:warna('isian'), borderWidth:2, borderRadius:4}}]});
 }
 mulai('titik-panas.html', async ({meta, ramalan, w, r}) => {
