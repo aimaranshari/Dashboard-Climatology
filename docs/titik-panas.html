@@ -9,21 +9,28 @@
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="js/umum.js"></script>
 </head>
-<body>
+<body class="tema-api">
 <main>
-<h1>Titik panas</h1>
+<div id="hero"></div>
 <div class="pilihan" id="filter"></div>
 <div id="status"></div>
-<p class="redup">Titik panas adalah deteksi anomali panas oleh satelit (VIIRS), bukan jumlah kejadian kebakaran. Data tersedia sejak 2012.</p>
-<section class="kartu"><h2 id="judul-peta"></h2><div id="peta" class="peta" style="height:480px"></div><p class="redup" id="ket"></p></section>
-<section class="kartu"><h2>Musim titik panas, 12 bulan terakhir</h2><div id="mawar" class="grafik"></div></section>
+<div class="ubin" id="ubin"></div>
+<section class="kartu"><h2 id="judul-peta"></h2><div id="peta" class="peta" style="height:520px"></div><p class="redup" id="ket"></p></section>
+<div class="kisi">
+<section class="kartu"><h2>Terhadap normal</h2><div id="cincin" class="grafik" style="height:260px"></div></section>
+<section class="kartu"><h2>Siang dan malam</h2><div id="siang" class="grafik" style="height:260px"></div></section>
+<section class="kartu"><h2>Tingkat keyakinan</h2><div id="yakin" class="grafik" style="height:260px"></div></section>
+<section class="kartu"><h2>Deteksi per satelit</h2><div id="satelit" class="grafik" style="height:260px"></div></section>
+</div>
+<section class="kartu"><h2>Pola musiman: total tiap bulan sejak 2012</h2><div class="gulir"><div id="panas" style="height:420px;min-width:640px"></div></div></section>
 <div class="dua">
 <section class="kartu"><h2>Jumlah titik panas</h2><div id="ramal" class="grafik" style="height:640px"></div></section>
 <section class="kartu"><h2 id="judul-banding"></h2><div id="banding" class="grafik" style="height:640px"></div></section>
 </div>
-<section class="kartu"><h2 id="judul"></h2><div class="gulir" id="tabel"></div></section>
+<details class="kartu"><summary id="judul"></summary><div class="gulir" id="tabel"></div></details>
 <script>
 const el = id => document.getElementById(id);
+el('hero').innerHTML = hero('Titik Panas', 'Deteksi panas dari satelit VIIRS. Bukan jumlah kejadian kebakaran.');
 let peta, lapis;
 const akhirBulan = (t,b) => new Date(Date.UTC(t,b,0)).toISOString().slice(0,10);
 async function gambarPeta(meta){
@@ -36,7 +43,7 @@ async function gambarPeta(meta){
     const d = await ambil('titik/terkini.json'); hapus();
     const t = d.data.filter(x => x[2] >= dari && x[2] <= sampai);
     for (const [lat,lon,tg,sat,frp,yakin] of t)
-      L.circleMarker([lat,lon], {radius:4, stroke:false, fillColor:'#c22f16', fillOpacity:.75})
+      L.circleMarker([lat,lon], {radius:4, stroke:false, fillColor:'#ff8a2a', fillOpacity:.75})
         .bindPopup(`${tgl(tg)}<br>${sat}<br>FRP: ${fmt(frp)} MW<br>Keyakinan: ${yakin}`).addTo(lapis);
     el('ket').textContent = `${fmt(t.length,0)} deteksi dari semua satelit (belum dirata-rata). Klik titik untuk rincian.`;
     return;
@@ -58,7 +65,7 @@ async function gambarPeta(meta){
   }
   await Promise.all(tugas); hapus();
   const urut = [...petak.values()].sort((x,y) => x-y), q = f => urut[Math.floor(f*(urut.length-1))] ?? 0;
-  const batas = [...new Set([q(.5), q(.75), q(.9), q(.97)])].filter(x => x < urut.at(-1)), warna = ['#f9d98a','#f4a54a','#e8682a','#c22f16','#7a0c0c'];
+  const batas = [...new Set([q(.5), q(.75), q(.9), q(.97)])].filter(x => x < urut.at(-1)), warna = ['#8a3b12','#c4561a','#f07a22','#ffab3d','#ffe08a'];
   for (const [k,n] of petak){
     const [lat,lon] = k.split(',').map(Number), s = ukuran/2;
     L.rectangle([[lat-s,lon-s],[lat+s,lon+s]], {stroke:false, fillColor:warna[batas.filter(x => n > x).length], fillOpacity:.85}).bindTooltip(`${fmt(n,1)} deteksi`).addTo(lapis);
@@ -77,15 +84,47 @@ async function banding(meta, ramalan){
     return [x.nama, Math.round(jumlahkan([...nilai.values()])*10)/10];
   }).sort((a,b) => a[1]-b[1]);
   el('judul-banding').textContent = 'Perbandingan wilayah, ' + namaRentang();
-  grafik('banding', {xAxis:sumbuY('deteksi'), yAxis:{type:'category', data:data.map(x=>x[0]), axisLabel:{width:130, overflow:'break', fontSize:11, interval:0}},
-    grid:{left:8,right:24,top:24,bottom:8,containLabel:true}, series:[{name:'Total', type:'bar', data:data.map(x => x[1])}]});
+  grafik('banding', {xAxis:sumbuY('deteksi'), yAxis:{type:'category', data:data.map(x=>x[0]), axisLabel:{width:130, overflow:'break', fontSize:11, interval:0, color:warna('teks')}},
+    grid:{left:8,right:24,top:24,bottom:8,containLabel:true}, series:[{name:'Total', type:'bar', itemStyle:{borderRadius:[0,6,6,0], color:new echarts.graphic.LinearGradient(1,0,0,0,[{offset:0,color:'#ffab3d'},{offset:1,color:'#b23c14'}])}, data:data.map(x => x[1])}]});
+}
+function komposisi(D){
+  const sat = ['suomi_npp','noaa_20'], per = k => sat.map(s => D.deret(`${k}_${s}`).filter(x => !x.ramal));
+  const total = per('jumlah').map(d => jumlahkan(d.map(x => x.v)));
+  // persen harian ditimbang banyaknya deteksi hari itu
+  const bagian = kolom => sat.reduce((jml,s) => jml + D.hari.reduce((a,t) => { const p = D.nilai(`persen_${kolom}_${s}`,t), n = D.nilai(`jumlah_${s}`,t); return p && n ? a + p.v*n.v/100 : a; }, 0), 0);
+  donat('siang', [{name:'Siang', color:'#d95926', value:Math.round(bagian('daynight_D'))}, {name:'Malam', color:'#3987e5', value:Math.round(bagian('daynight_N'))}], 'deteksi');
+  donat('yakin', [{name:'Tinggi', color:'#d95926', value:Math.round(bagian('confidence_h'))}, {name:'Sedang', color:'#3987e5', value:Math.round(bagian('confidence_n'))}, {name:'Rendah', color:'#199e70', value:Math.round(bagian('confidence_l'))}], 'deteksi');
+  donat('satelit', [{name:'S-NPP', color:'#d95926', value:total[0]}, {name:'NOAA-20', color:'#3987e5', value:total[1]}], fmt(total[0]+total[1],0));
+}
+const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+async function musiman(meta, w, r){
+  const P = await dataWilayah(w, r, meta.awal_titik, rentang.sampai);
+  const g = new Map();
+  for (const d of P.deret('jumlah_titik_panas')) if (!d.ramal) g.set(d.t.slice(0,7), (g.get(d.t.slice(0,7)) || 0) + d.v);
+  const th = [...new Set([...g.keys()].map(k => k.slice(0,4)))], data = [...g].map(([k,v]) => [+k.slice(5)-1, th.indexOf(k.slice(0,4)), Math.round(v)]);
+  grafik('panas', {tooltip:{trigger:'item', formatter:p => `${BULAN[p.value[0]]} ${th[p.value[1]]}: ${fmt(p.value[2],0)} deteksi`},
+    grid:{left:8,right:8,top:8,bottom:56,containLabel:true}, xAxis:{...sumbuX(BULAN.map(b => b.slice(0,3))), splitArea:{show:false}},
+    yAxis:{type:'category', data:th, inverse:true, axisLabel:{color:warna('redup')}, axisLine:{show:false}, axisTick:{show:false}},
+    visualMap:{min:0, max:Math.max(1, ...data.map(d => d[2])), orient:'horizontal', left:'center', bottom:0, calculable:true, textStyle:{color:warna('redup')},
+      inRange:{color:['#25201d','#6b2d10','#b84a14','#f07a22','#ffc04d','#fff0b0']}},
+    series:[{type:'heatmap', data, itemStyle:{borderColor:warna('isian'), borderWidth:2, borderRadius:4}}]});
 }
 mulai('titik-panas.html', async ({meta, ramalan, w, r}) => {
+  const D = await dataWilayah(w, r, rentang.dari, rentang.sampai);
+  const j = rangkum(D,'jumlah_titik_panas');
+  const puncak = D.deret('jumlah_titik_panas').reduce((a,x) => !a || x.v > a.v ? x : a, null);
+  const frp = ['suomi_npp','noaa_20'].flatMap(s => D.deret('frp_rata_' + s).map(x => x.v));
+  const ubin = (judul, isi, ket) => `<div class="kartu"><h2>${judul}</h2><div class="angka">${isi}</div><div class="redup">${ket}</div></div>`;
+  el('ubin').innerHTML = ubin(satuHari() ? 'Jumlah' : 'Total', fmt(j?.nilai,0), 'deteksi, rerata antarsatelit') +
+    ubin('Rerata per hari', fmt(j ? j.nilai/j.hari : null), j ? `dari ${j.hari} hari` : 'tidak ada data') +
+    ubin('Hari tertinggi', fmt(puncak?.v,0), puncak ? tgl(puncak.t) : '–') +
+    ubin('Kekuatan api (FRP)', fmt(rerata(frp)) + ' <small>MW</small>', 'rerata harian');
+  cincin('cincin', j?.normal ? j.nilai/j.normal : 0, 2, j?.normal ? fmt(j.nilai/j.normal*100,0) + '%' : '–', j?.normal ? 'dari normal' : 'normal tidak tersedia', '#ff8a2a');
+  komposisi(D);
   await gambarPeta(meta);
+  await musiman(meta, w, r);
   await grafikRentang('ramal', w, r, 'jumlah_titik_panas');
   await banding(meta, ramalan);
-  await mawar('mawar', w, r, 'jumlah_titik_panas');
-  const D = await dataWilayah(w, r, rentang.dari, rentang.sampai);
   el('judul').textContent = 'Semua variabel titik panas, ' + namaRentang();
   el('tabel').innerHTML = tabelRentang(D, k => /titik_panas|suomi|noaa/.test(k));
 });
