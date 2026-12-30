@@ -2,11 +2,11 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--latar);color:var(--teks);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 header{background:var(--kartu);border-bottom:1px solid var(--garis)}
-.bar{max-width:1100px;margin:0 auto;padding:12px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.bar{padding:12px 24px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
 .judul{font-weight:700}
 nav a{color:var(--redup);text-decoration:none;margin-right:14px;padding:4px 0;display:inline-block}
 nav a.aktif{color:var(--utama);border-bottom:2px solid var(--utama)}
-main{max-width:1100px;margin:0 auto;padding:16px}
+main{padding:16px 24px}
 h1{font-size:22px;margin:4px 0 2px}h2{font-size:17px;margin:0 0 8px}
 .redup{color:var(--redup);font-size:13px}
 select,button{font:inherit;padding:6px 10px;border:1px solid var(--garis);border-radius:8px;background:#fff;max-width:100%}
@@ -22,4 +22,10 @@ select,button{font:inherit;padding:6px 10px;border:1px solid var(--garis);border
 .gulir{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:14px}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--garis);vertical-align:top}
-footer{max-width:1100px;margin:0 auto;padding:16px;color:var(--redup);font-size:13px}
+footer{padding:16px 24px;color:var(--redup);font-size:13px}
+/* layar lebar: tabel dan peta bersebelahan */
+@media (min-width:1200px){
+  .dua{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:stretch}
+  .dua .kartu{display:flex;flex-direction:column}
+  .dua .peta{flex:1;height:auto;min-height:420px}
+}
