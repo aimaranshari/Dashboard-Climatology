@@ -19,6 +19,12 @@
 .peringkat h3{font-size:14px;margin:0 0 6px;color:var(--redup)}
 .peringkat ol{list-style:none;margin:0;padding:0}
 .peringkat li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--garis)}
+.strip{grid-auto-columns:minmax(146px,1fr)}
+.hari b{font-size:15px}
+.adegan{width:100%;height:auto;display:block;margin:8px 0 6px}
+.ramal{font-size:36px;font-weight:800;line-height:1.1;margin-top:12px}
+.ramal small{font-size:16px;font-weight:600}
+.ramal.hujan{color:#5aa9ff}.ramal.api{color:#ff8a3d}
 </style>
 </head>
 <body class="tema-ringkasan">
@@ -44,15 +50,54 @@ function peringkat(deret, desimal, sat, tertinggi){
     `<li><span>${tgl(x.t)}${x.ramal ? ' <span class="tanda">ramalan</span>' : ''}</span><b>${fmt(x.v,desimal)}${sat}</b></li>`).join('')}</ol>${
     lain ? `<div class="redup">+${fmt(lain,0)} tanggal lain bernilai ${fmt(bulat(tiga[tiga.length-1]),desimal)}${sat}</div>` : ''}</div>`;
 }
+// Warna kategori AQI; ungu dan marun diterangkan supaya terbaca di latar gelap
+const warnaAqi = v => { const c = kategori(Math.round(v))[2]; return ({'#8F3F97':'#c77dd1', '#7E0023':'#e0567a'})[c] || c; };
+// Kelas hujan harian
+const kelasHujan = mm => mm == null ? null : mm < .5 ? [0,'Tidak hujan'] : mm <= 20 ? [1,'Hujan ringan'] : mm <= 50 ? [2,'Hujan sedang']
+  : mm <= 100 ? [3,'Hujan lebat'] : mm <= 150 ? [4,'Hujan sangat lebat'] : [5,'Hujan ekstrem'];
+// Ilustrasi satu hari: langit mengikuti hujan, kabut mengikuti AQI, api mengikuti titik panas
+function adegan(aqi, mm, titik){
+  const h = kelasHujan(mm)?.[0] ?? 0, api = titik == null || Math.round(titik) < 1 ? 0 : titik < 5 ? 1 : titik < 20 ? 2 : 3;
+  const langit = ['#3f7fc4','#4a6b94','#3d5476','#2e3f5e','#263350','#1f2942'][h];
+  const awan = (x,y,k,w) => `<g transform="translate(${x} ${y}) scale(${k})" fill="${w}"><circle cx="14" cy="14" r="10"/><circle cx="27" cy="10" r="13"/><circle cx="40" cy="15" r="9"/><rect x="14" y="13" width="27" height="11" rx="5"/></g>`;
+  const matahari = `<circle cx="88" cy="20" r="11" fill="#ffd24a"/><g stroke="#ffd24a" stroke-width="2.5" stroke-linecap="round"><path d="M88 3v4M88 33v4M71 20h4M101 20h4M76 8l3 3M97 29l3 3M76 32l3-3M97 11l3-3"/></g>`;
+  const butir = [0,4,8,12,16,18][h];
+  const tetes = Array.from({length:butir}, (_,i) => { const x = 24 + (i*(72/Math.max(butir-1,1))), y = 40 + (i%3)*7;
+    return `<path d="M${x.toFixed(1)} ${y}l-3 ${h > 2 ? 11 : 7}" stroke="#8fd0ff" stroke-width="${h > 2 ? 2.5 : 2}" stroke-linecap="round"/>`; }).join('');
+  const nyala = x => `<g transform="translate(${x} 58)"><path d="M9 0C11 7 18 9 18 17a9 9 0 0 1-18 0C0 11 4 9 5 5c2 2 3 4 3 6C10 8 10 4 9 0z" fill="#ff6a1f"/><path d="M9 12c1 4 5 5 5 9a5 5 0 0 1-10 0c0-4 4-5 5-9z" fill="#ffd24a"/></g>`;
+  const pohon = x => `<path d="M${x} 62l8 16h-16z" fill="#2f8a57"/><rect x="${x-1.5}" y="77" width="3" height="5" fill="#6b4a2f"/>`;
+  const tingkat = aqi == null ? 0 : KATEGORI.indexOf(kategori(Math.round(aqi)));
+  const kabut = aqi == null || tingkat === 0 ? '' : `<g fill="${warnaAqi(aqi)}" opacity="${Math.min(.2 + tingkat*.1, .6)}"><rect x="8" y="52" width="74" height="6" rx="3"/><rect x="36" y="63" width="78" height="6" rx="3"/><rect x="4" y="73" width="64" height="6" rx="3"/></g>`;
+  const teks = [kelasHujan(mm)?.[1], aqi == null ? null : 'udara ' + kategori(Math.round(aqi))[1].toLowerCase(), api ? 'ada titik panas' : 'tanpa titik panas'].filter(Boolean).join(', ');
+  return `<svg class="adegan" viewBox="0 0 120 90" role="img" aria-label="${teks}"><title>${teks}</title><rect width="120" height="90" rx="12" fill="${langit}"/>
+    ${h === 0 ? matahari + awan(14,14,.7,'#ffffffcc') : (h === 1 ? matahari : '') + awan(22,10,1.15, h > 2 ? '#8794ab' : '#dfe8f5') + (h > 1 ? awan(58,6,1, h > 2 ? '#6f7c95' : '#c3cfe2') : '')}
+    ${tetes}${h > 3 ? '<path d="M62 34l-9 17h7l-5 15 16-21h-8l5-11z" fill="#ffd24a"/>' : ''}
+    <path d="M0 80q30-9 60 0t60-1v11H0z" fill="${api ? '#4a2a1c' : '#1f4d3a'}"/>${pohon(16)}${pohon(104)}
+    ${(api === 1 ? [51] : api === 2 ? [32,70] : api === 3 ? [28,51,74] : []).map(nyala).join('')}${kabut}</svg>`;
+}
+function kartuRamalan(D, t){
+  const v = k => D.nilai(k,t)?.v, a = v('aqi'), mm = v('precipitation_sum'), j = v('jumlah_titik_panas'), q = D.nilai('peluang_hujan',t);
+  return `<div class="hari"><b>${tgl(t).replace(/ \d{4}$/,'')}</b>${adegan(a, mm, j)}
+    <div class="ramal"${a == null ? '' : ` style="color:${warnaAqi(a)}" title="${kategori(Math.round(a))[1]}"`}>${fmt(a,0)}</div><div class="redup">AQI · ${a == null ? '–' : D.polutan(t) ?? '–'}</div>
+    <div class="ramal hujan">${fmt(mm)} <small>mm</small></div><div class="redup">${kelasHujan(mm)?.[1] ?? 'Curah hujan'}${q?.ramal ? `<br>peluang hujan ${fmt(q.v*100,0)}%` : ''}</div>
+    <div class="ramal api">${fmt(j,0)}</div><div class="redup">titik panas</div></div>`;
+}
 function kartu(D){
   const satu = satuHari(), jumlahHari = selisih(rentang.dari, rentang.sampai) + 1;
+  const polutanUtama = deret => {
+    const p = deret.map(d => D.polutan(d.t)).filter(Boolean);
+    if (!p.length) return 'Polutan utama: –';
+    const n = new Map(); p.forEach(x => n.set(x, (n.get(x) || 0) + 1));
+    const [nama, kali] = [...n].sort((a,b) => b[1] - a[1])[0];
+    return satu ? `Polutan utama: ${nama}` : `Polutan utama terbanyak: ${nama} (${fmt(kali,0)} dari ${fmt(p.length,0)} hari)`;
+  };
   const kotak = (kunci, kelas, judul, keterangan, desimal, sat) => {
     const x = rangkum(D,kunci);
     if (!x) return `<div class="kartu utama ${kelas}"><h2>${judul}</h2><div class="besar">–</div><p class="redup">Data tidak tersedia.</p></div>`;
     const deret = D.deret(kunci).filter(d => d.t >= rentang.dari && d.t <= rentang.sampai);
-    return `<div class="kartu utama ${kelas}"><h2>${judul}${tandaRamal(x)}</h2>
-      <div class="besar">${fmt(x.nilai,desimal)}${kunci === 'aqi' ? '' : ` <small>${sat.trim()}</small>`}</div>
-      <div class="ket">${kunci === 'aqi' ? lencana(Math.round(x.nilai)) + ' ' : ''}${keterangan}</div>
+    return `<div class="kartu utama ${kelas}"${kunci === 'aqi' ? ` style="--aksen:${warnaAqi(x.nilai)}"` : ''}><h2>${judul}${tandaRamal(x)}</h2>
+      <div class="besar"${kunci === 'aqi' ? ` title="${kategori(Math.round(x.nilai))[1]}"` : ''}>${fmt(x.nilai,desimal)}${kunci === 'aqi' ? '' : ` <small>${sat.trim()}</small>`}</div>
+      <div class="ket">${kunci === 'aqi' ? `${keterangan}<br>${polutanUtama(deret)}` : keterangan}</div>
       ${x.hari < jumlahHari ? `<div class="redup">Data tersedia ${fmt(x.hari,0)} dari ${fmt(jumlahHari,0)} hari.</div>` : ''}
       ${satu ? '' : peringkat(deret, desimal, sat, true) + peringkat(deret, desimal, sat, false)}</div>`;
   };
@@ -85,11 +130,7 @@ mulai('index.html', async ({meta, ramalan, w, r}) => {
   kartu(D);
   el('bagian-strip').hidden = !rentang.bawaan;
   if (rentang.bawaan){
-    const v = (k,t) => D.nilai(k,t)?.v;
-    el('strip').innerHTML = D.hari.slice(1).map(t => `<div class="hari"><b>${tgl(t).replace(/ \d{4}$/,'')}</b>
-      <div class="angka">${fmt(v('temperature_2m_max',t))}°</div><div class="redup">min ${fmt(v('temperature_2m_min',t))}°</div>
-      <div>${v('aqi',t) == null ? '–' : lencana(v('aqi',t)).replace(kategori(v('aqi',t))[1] + '</span>', 'AQI ' + fmt(v('aqi',t),0) + '</span>')}</div>
-      <div class="redup">hujan ${fmt(v('precipitation_sum',t))} mm${D.nilai('peluang_hujan',t)?.ramal ? ` (${fmt(v('peluang_hujan',t)*100,0)}%)` : ''}<br>titik panas ${fmt(v('jumlah_titik_panas',t),0)}</div></div>`).join('');
+    el('strip').innerHTML = D.hari.slice(1).map(t => kartuRamalan(D,t)).join('');
   }
   const a = rentang.bawaan ? besok : rentang.dari, b = rentang.bawaan ? besok : rentang.sampai;
   el('judul-peta').textContent = rentang.bawaan ? `AQI seluruh wilayah, ${tgl(besok)} (ramalan)` : `${satuHari() ? 'AQI' : 'AQI rerata'} seluruh wilayah`;
