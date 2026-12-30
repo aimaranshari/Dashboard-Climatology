@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tentang Data · Udara, Cuaca &amp; Titik Panas Indonesia</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="css/gaya.css">
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/umum.js"></script>
+</head>
+<body>
+<main>
+<h1>Tentang data dan model</h1>
+<div id="status"></div>
+<section class="kartu"><h2>Sumber</h2><p>Tiga dataset Kaggle dari pengguna <i>danielaijdkx</i>: cuaca harian kota di Indonesia, kualitas udara per jam, dan titik panas NASA FIRMS (VIIRS S-NPP dan NOAA-20).</p></section>
+<section class="kartu"><h2>Cara ramalan dibuat</h2><p>Untuk tiap variabel dilatih model LightGBM dan XGBoost. Pada tiap jarak ramalan (1 sampai 30 hari) dipakai model yang galatnya lebih kecil pada data validasi. AQI dihitung dari ramalan polutan memakai batas US EPA.</p></section>
+<section class="kartu"><h2>Keterbatasan</h2><ul>
+<li>Satu atau dua kota mewakili satu wilayah, jadi tidak menggambarkan seluruh provinsi.</li>
+<li>Beberapa provinsi digabung menjadi satu wilayah, sehingga seluruhnya ada 29 wilayah.</li>
+<li>AQI mengikuti US EPA, bukan ISPU. Data udara baru tersedia sejak 2022.</li>
+<li>Titik panas adalah deteksi satelit, dirata-rata antarsatelit yang aktif. Ramalannya paling tidak pasti.</li>
+<li>Ramalan dimulai dari tanggal data terakhir. Bila data lama tidak diperbarui, akurasinya turun.</li>
+<li>Rancangan model disesuaikan setelah hasil uji dilihat, jadi galat uji bisa sedikit terlalu optimistis.</li>
+<li>"Di atas" atau "di bawah normal" berarti selisih lebih dari 20% dari rerata musiman.</li></ul></section>
+<section class="kartu"><h2>Galat pada data uji</h2><p class="redup">MAE untuk nilai harian; RMSE untuk curah hujan, titik panas, dan peluang (skala 0 sampai 1). Makin kecil makin baik.</p><div class="gulir" id="eval"></div></section>
+<section class="kartu"><h2>Kota yang mewakili</h2><div class="gulir" id="kota"></div></section>
+<script>
+mulai('tentang.html', async ({meta}) => {
+  const e = meta.evaluasi || [], t = [...new Set(e.map(x => x.target))];
+  document.getElementById('eval').innerHTML = `<table><tr><th>Variabel</th><th>H+1</th><th>H+7</th><th>H+30</th></tr>${t.map(k =>
+    `<tr><td>${label(k).replace('(%)','')}</td>${[1,7,30].map(h => `<td>${fmt(e.find(x => x.target===k && x.h===h)?.galat, 2)}</td>`).join('')}</tr>`).join('')}</table>`;
+  document.getElementById('kota').innerHTML = `<table><tr><th>Wilayah</th><th>Kota</th></tr>${meta.wilayah.map(w => `<tr><td>${w.nama}</td><td>${w.kota}</td></tr>`).join('')}</table>`;
+});
+</script>
+</main>
+</body>
+</html>

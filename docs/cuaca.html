@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cuaca · Udara, Cuaca &amp; Titik Panas Indonesia</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="css/gaya.css">
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/umum.js"></script>
+</head>
+<body>
+<main>
+<h1>Cuaca</h1>
+<div class="pilihan"><label for="wilayah">Wilayah</label><select id="wilayah"></select></div>
+<div id="status"></div>
+<section class="kartu"><h2>Data dan ramalan harian</h2>
+<div class="pilihan"><select id="var" aria-label="Variabel"></select></div><div id="ramal" class="grafik"></div>
+<p class="redup">Makin jauh tanggalnya, makin kurang pasti. Untuk jarak jauh, lebih baik lihat ringkasan di halaman Ringkasan.</p></section>
+<div id="bagian-jelajah"></div>
+<script>
+document.getElementById('bagian-jelajah').innerHTML = BAGIAN_JELAJAH;
+const VAR = ['temperature_2m_max','temperature_2m_min','precipitation_sum','peluang_hujan','wind_speed_10m_max','uv_index_max'];
+mulai('cuaca.html', async ({w, r}) => {
+  const harian = await ambil(`harian/${w.slug}.json`), s = document.getElementById('var');
+  if (!s.options.length) s.innerHTML = VAR.map(k => `<option value="${k}">${label(k)}</option>`).join('');
+  const gambar = () => grafikDeret('ramal', {tanggal: s.value === 'peluang_hujan' ? [] : harian.tanggal,
+    nilai: harian.kolom[s.value] || [], ramal: depan(r[s.value]), skala: s.value === 'peluang_hujan' ? 100 : 1});
+  s.onchange = gambar; gambar();
+  await jelajah(w, k => /^(temperature|precipitation|wind|shortwave|et0|weather|hari_hujan)/.test(k), 'precipitation_sum');
+});
+</script>
+</main>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ringkasan · Udara, Cuaca &amp; Titik Panas Indonesia</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="css/gaya.css">
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/umum.js"></script>
+</head>
+<body>
+<main>
+<h1>Ringkasan</h1>
+<div class="pilihan"><label for="wilayah">Wilayah</label><select id="wilayah"></select><span class="redup" id="kota"></span></div>
+<div id="status"></div>
+<h2 id="judul-besok">Besok</h2>
+<div class="kisi" id="besok"></div>
+<section class="kartu"><h2>Ke depan</h2><div class="gulir" id="tabel"></div></section>
+<section class="kartu"><h2>AQI besok di seluruh wilayah</h2><div id="peta" class="peta"></div><p class="redup">Klik lingkaran untuk memilih wilayah. Abu-abu berarti tidak ada ramalan.</p></section>
+<script>
+let peta, lapis;
+mulai('index.html', async ({meta, ramalan, w, r}) => {
+  document.getElementById('kota').textContent = 'Diwakili: ' + w.kota;
+  document.getElementById('judul-besok').textContent = 'Besok, ' + tgl(tambahHari(hariIni(),1));
+  const sampai = r.pm2_5_mean?.data_sampai;
+  const a = aqiDepan(r.aqi, sampai).find(x => x.t === tambahHari(hariIni(),1));
+  const b = k => besok(r[k])?.v;
+  const kartu = (judul, isi) => `<div class="kartu"><h2>${judul}</h2>${isi}</div>`;
+  document.getElementById('besok').innerHTML =
+    kartu('Kualitas udara', a ? `<div class="angka">${a.v}</div>${lencana(a.v)}<p>${kategori(a.v)[4]}</p><div class="redup">Polutan utama: ${a.polutan}</div>` : '<p class="redup">Belum ada ramalan.</p>') +
+    kartu('Cuaca', `<div class="angka">${fmt(b('temperature_2m_min'))}–${fmt(b('temperature_2m_max'))} °C</div>
+      <p>Peluang hujan <b>${fmt(b('peluang_hujan') == null ? null : b('peluang_hujan')*100,0)}%</b><br>Perkiraan curah ${fmt(b('precipitation_sum'))} mm<br>Angin sampai ${fmt(b('wind_speed_10m_max'))} km/jam<br>Indeks UV ${fmt(b('uv_index_max'))}</p>`) +
+    kartu('Titik panas', `<div class="angka">${fmt(b('peluang_titik_panas') == null ? null : b('peluang_titik_panas')*100,0)}%</div>
+      <p>peluang ada titik panas</p><div class="redup">Perkiraan jumlah: ${fmt(b('jumlah_titik_panas'),0)} deteksi. Ini perkiraan kasar.</div>`);
+
+  const baris = [['Suhu maksimum rerata (°C)','temperature_2m_max','angka'],['Suhu minimum rerata (°C)','temperature_2m_min','angka'],
+    ['Total curah hujan (mm)','precipitation_sum','jumlah'],['Perkiraan jumlah hari hujan','peluang_hujan','peluang'],
+    ['PM2.5 rerata (µg/m³)','pm2_5_mean','angka'],['Total titik panas (deteksi)','jumlah_titik_panas','jumlah'],['Perkiraan hari dengan titik panas','peluang_titik_panas','peluang']];
+  const sel = x => x ? `${fmt(x.nilai)} <div class="redup">${x.status}${x.normal != null ? ` (normal ${fmt(x.normal)})` : ''}</div>` : '–';
+  const n7 = ringkas(r.temperature_2m_max,7,'angka')?.hari, n30 = ringkas(r.temperature_2m_max,30,'angka')?.hari;
+  const aq = n => { const d = aqiDepan(r.aqi, sampai).filter(x => x.t <= tambahHari(hariIni(),n));
+    return d.length ? `${fmt(d.reduce((s,x)=>s+x.v,0)/d.length,0)} ${lencana(d.reduce((s,x)=>s+x.v,0)/d.length)}<div class="redup">tertinggi ${Math.max(...d.map(x=>x.v))}, ${d.filter(x=>x.v>100).length} hari di atas 100</div>` : '–'; };
+  document.getElementById('tabel').innerHTML = `<table><tr><th></th><th>${n7 ?? 0} hari ke depan</th><th>${n30 ?? 0} hari ke depan</th></tr>
+    <tr><th>AQI rerata</th><td>${aq(7)}</td><td>${aq(30)}</td></tr>
+    ${baris.map(([nama,k,j]) => `<tr><th>${nama}</th><td>${sel(ringkas(r[k],7,j))}</td><td>${sel(ringkas(r[k],30,j))}</td></tr>`).join('')}</table>`;
+
+  peta ??= petaDasar('peta');
+  lapis?.remove(); lapis = L.layerGroup().addTo(peta);
+  for (const x of meta.wilayah){
+    const rr = ramalan[x.nama] || {}, k = KOORDINAT[x.nama];
+    if (!k) continue;
+    const v = aqiDepan(rr.aqi, rr.pm2_5_mean?.data_sampai).find(y => y.t === tambahHari(hariIni(),1))?.v;
+    L.circleMarker(k, {radius: x.nama === w.nama ? 12 : 8, color: x.nama === w.nama ? '#000' : '#555', weight: x.nama === w.nama ? 3 : 1,
+      fillColor: v == null ? '#bbb' : kategori(v)[2], fillOpacity: .95})
+      .bindTooltip(`${x.nama}: ${v == null ? 'tidak ada ramalan' : 'AQI ' + v + ', ' + kategori(v)[1]}`)
+      .on('click', () => { const s = document.getElementById('wilayah'); s.value = x.nama; s.onchange(); }).addTo(lapis);
+  }
+});
+</script>
+</main>
+</body>
+</html>

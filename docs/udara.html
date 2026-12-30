@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kualitas Udara · Udara, Cuaca &amp; Titik Panas Indonesia</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="css/gaya.css">
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/umum.js"></script>
+</head>
+<body>
+<main>
+<h1>Kualitas udara</h1>
+<div class="pilihan"><label for="wilayah">Wilayah</label><select id="wilayah"></select></div>
+<div id="status"></div>
+<section class="kartu"><h2>Ramalan AQI harian</h2><div id="aqi" class="grafik"></div><p id="saran"></p>
+<p class="redup">AQI dihitung dari ramalan polutan memakai batas US EPA, bukan ISPU.</p></section>
+<section class="kartu"><h2>Polutan: data dan ramalan</h2>
+<div class="pilihan"><select id="polutan" aria-label="Polutan"></select></div><div id="pol" class="grafik"></div></section>
+<div id="bagian-jelajah"></div>
+<script>
+document.getElementById('bagian-jelajah').innerHTML = BAGIAN_JELAJAH;
+const POL = ['pm2_5_mean','pm10_mean','ozone_8jam_max','carbon_monoxide_8jam_max','nitrogen_dioxide_max','sulphur_dioxide_max'];
+mulai('udara.html', async ({w, r}) => {
+  const d = aqiDepan(r.aqi, r.pm2_5_mean?.data_sampai);
+  grafik('aqi', {xAxis:{type:'category', data:d.map(x=>x.t)}, yAxis:sumbuY('AQI'),
+    series:[{name:'AQI', type:'bar', data:d.map(x => ({value:x.v, itemStyle:{color:kategori(x.v)[2], borderColor:'#777', borderWidth:.5}}))}],
+    tooltip:{trigger:'axis', formatter:p => `${tgl(p[0].name)}<br>AQI <b>${p[0].value}</b> (${kategori(p[0].value)[1]})<br>Polutan utama: ${d[p[0].dataIndex].polutan}`}});
+  document.getElementById('saran').innerHTML = d.length ? `${tgl(d[0].t)}: ${lencana(d[0].v)} ${kategori(d[0].v)[4]}` : 'Tidak ada ramalan yang masih berlaku.';
+  const harian = await ambil(`harian/${w.slug}.json`), s = document.getElementById('polutan');
+  if (!s.options.length) s.innerHTML = POL.map(k => `<option value="${k}">${label(k)}</option>`).join('');
+  const gambar = () => grafikDeret('pol', {tanggal:harian.tanggal, nilai:harian.kolom[s.value] || [], ramal:depan(r[s.value])});
+  s.onchange = gambar; gambar();
+  await jelajah(w, k => /^(pm|carbon|nitrogen|sulphur|ozone|dust|uv_|us_aqi|aqi$|jam_data|exceeds|hari_aqi)/.test(k), 'aqi');
+});
+</script>
+</main>
+</body>
+</html>
