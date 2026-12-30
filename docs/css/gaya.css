@@ -34,3 +34,28 @@ button{cursor:pointer}button:hover{border-color:var(--utama)}
 .awas{border-left:5px solid #eb6834}.aman{border-left:5px solid #2a9d5c}
 .awas ul{margin:6px 0;padding-left:20px}
 main.memuat{opacity:.55}
+
+/* ---- tema per halaman ---- */
+body{--utama2:#9b8cff;--lembut:#efedff;--bayang:0 8px 24px rgba(88,80,180,.10);background:var(--latar);min-height:100vh;font-family:"Plus Jakarta Sans",system-ui,sans-serif}
+body.t-ringkasan,body.t-tentang{--latar:#f7f7fc;--utama:#5b4ee0;--garis:#eae9f6}
+body.t-udara{--latar:linear-gradient(180deg,#a9d8ff,#dff1ff 45%,#f7fcff);--kartu:rgba(255,255,255,.62);--teks:#0d3556;--redup:#3f617d;--garis:#fff;--utama:#0a78c2;--utama2:#5fd0d8;--lembut:#e3f4ff}
+body.t-cuaca{--latar:linear-gradient(160deg,#06233f,#0b3a63 60%,#082a49);--kartu:#0f3358;--teks:#eaf6ff;--redup:#9fc0dc;--garis:#1d4b76;--utama:#33d6e0;--utama2:#4c8dff;--lembut:#143f69;--bayang:0 10px 28px rgba(0,0,0,.3)}
+body.t-titik{--latar:radial-gradient(circle at 80% 0,#3a1a05,#08080a 55%);--kartu:#141417;--teks:#f6efe8;--redup:#a89d93;--garis:#2b2622;--utama:#ff9a1f;--utama2:#ff4d1a;--lembut:#2a1c0e;--bayang:0 0 22px rgba(255,130,20,.12)}
+header{background:var(--kartu);backdrop-filter:blur(10px)}
+nav a{border:1px solid var(--garis);border-radius:99px;padding:4px 14px;margin:0 6px 6px 0}
+nav a.aktif{background:var(--utama);border-color:var(--utama);color:#fff}
+.t-cuaca nav a.aktif,.t-titik nav a.aktif{color:#08131c}
+h1{font-size:28px}
+.kartu{border-radius:18px;box-shadow:var(--bayang)}
+.t-udara .kartu{backdrop-filter:blur(12px);border-radius:28px}
+input,select,button{background:var(--lembut);color:var(--teks);border-radius:99px}
+.t-cuaca input,.t-titik input{color-scheme:dark}
+.angka{font-size:40px;color:var(--utama)}
+.cincin{--w:var(--utama);width:128px;height:128px;border-radius:50%;margin:4px 0 8px;display:grid;place-items:center;background:radial-gradient(var(--latar) 58%,transparent 59%),conic-gradient(var(--w) calc(var(--p)*1%),var(--lembut) 0)}
+.cincin .angka{color:var(--teks)}
+.peringatan{color:#4a3500}
+.t-cuaca .leaflet-tile,.t-titik .leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(.9)}
+/* awan bergerak di halaman udara */
+.t-udara::before{content:"";position:fixed;inset:0 -50% auto;height:60vh;z-index:-1;background:radial-gradient(ellipse 14% 22% at 20% 40%,#fff 30%,transparent),radial-gradient(ellipse 20% 18% at 55% 20%,#fff 20%,transparent),radial-gradient(ellipse 12% 20% at 80% 60%,#fff 20%,transparent);animation:awan 40s ease-in-out infinite alternate}
+@keyframes awan{to{transform:translateX(18%)}}
+@media (prefers-reduced-motion:reduce){.t-udara::before{animation:none}}
