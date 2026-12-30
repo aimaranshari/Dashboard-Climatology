@@ -9,28 +9,68 @@
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="js/umum.js"></script>
 </head>
-<body>
+<body class="tema-cuaca">
 <main>
-<h1>Cuaca</h1>
+<div id="hero"></div>
 <div class="pilihan" id="filter"></div>
 <div id="status"></div>
+<div class="ubin" id="ubin"></div>
 <div class="dua">
-<section class="kartu"><h2>Suhu maksimum</h2><div id="suhu" class="grafik"></div></section>
+<section class="kartu"><h2>Rentang suhu harian</h2><div id="suhu" class="grafik"></div></section>
 <section class="kartu"><h2>Curah hujan</h2><div id="hujan" class="grafik"></div></section>
 </div>
-<section class="kartu"><h2>Curah hujan per bulan, 12 bulan terakhir (mm)</h2><div id="mawar" class="grafik"></div></section>
+<div class="tiga">
+<section class="kartu"><h2 id="judul-donat"></h2><div id="donat" class="grafik"></div></section>
+<section class="kartu" style="grid-column:span 2"><h2>Hujan bulanan dibanding normal, 12 bulan sampai akhir pilihan</h2><div id="bulan" class="grafik"></div></section>
+</div>
 <section class="kartu"><h2>Variabel lain</h2><div class="pilihan"><select id="var" aria-label="Variabel"></select></div><div id="ramal" class="grafik"></div></section>
-<section class="kartu"><h2 id="judul"></h2><div class="gulir" id="tabel"></div></section>
+<details class="kartu"><summary id="judul"></summary><div class="gulir" id="tabel"></div></details>
 <script>
+const el = id => document.getElementById(id);
+el('hero').innerHTML = hero('Cuaca', 'Suhu, hujan, dan angin dari waktu ke waktu.');
 const COCOK = k => /^(temperature|precipitation|wind|shortwave|et0|weather|hari_hujan|peluang_hujan)/.test(k);
 mulai('cuaca.html', async ({w, r}) => {
-  const s = document.getElementById('var');
-  if (!s.options.length) s.innerHTML = ['temperature_2m_min','temperature_2m_mean','wind_speed_10m_max','wind_gusts_10m_max','precipitation_hours','shortwave_radiation_sum','et0_fao_evapotranspiration','peluang_hujan'].map(k => `<option value="${k}">${label(k)}</option>`).join('');
+  const s = el('var');
+  if (!s.options.length) s.innerHTML = ['temperature_2m_mean','wind_speed_10m_max','wind_gusts_10m_max','precipitation_hours','shortwave_radiation_sum','et0_fao_evapotranspiration','peluang_hujan'].map(k => `<option value="${k}">${label(k)}</option>`).join('');
   s.onchange = () => grafikRentang('ramal', w, r, s.value);
-  await grafikRentang('suhu', w, r, 'temperature_2m_max'); await grafikRentang('hujan', w, r, 'precipitation_sum'); await s.onchange(); await mawar('mawar', w, r, 'precipitation_sum');
   const D = await dataWilayah(w, r, rentang.dari, rentang.sampai);
-  document.getElementById('judul').textContent = 'Semua variabel cuaca, ' + namaRentang();
-  document.getElementById('tabel').innerHTML = tabelRentang(D, COCOK);
+  const satu = satuHari();
+  const ubin = (judul, k, pilih, sat) => { const x = rangkum(D,k); return `<div class="kartu"><h2>${judul}</h2><div class="angka">${x ? fmt(x[pilih]) : '–'} <small>${sat}</small></div><div class="redup">${x ? ketNormal(x) : 'tidak ada data'}</div></div>`; };
+  el('ubin').innerHTML = ubin(satu ? 'Suhu maksimum' : 'Suhu tertinggi','temperature_2m_max', satu ? 'nilai' : 'tertinggi','°C') +
+    ubin(satu ? 'Suhu minimum' : 'Suhu terendah','temperature_2m_min', satu ? 'nilai' : 'terendah','°C') +
+    ubin(satu ? 'Curah hujan' : 'Total hujan','precipitation_sum','nilai','mm') + ubin('Angin maksimum','wind_speed_10m_max', satu ? 'nilai' : 'tertinggi','km/jam') +
+    ubin('Indeks UV','uv_index_max', satu ? 'nilai' : 'tertinggi','');
+
+  // grafik harian: rentang pendek diberi konteks 30 hari, rentang panjang diringkas per bulan
+  let dari = selisih(rentang.dari, rentang.sampai) < 13 ? tambahHari(rentang.sampai,-29) : rentang.dari, sampai = rentang.bawaan ? BATAS : rentang.sampai;
+  if (dari < AWAL) dari = AWAL;
+  const G = await dataWilayah(w, r, dari, sampai), bulanan = selisih(dari,sampai) > 730;
+  const deret = k => {
+    if (!bulanan) return G.hari.map(t => G.nilai(k,t)?.v ?? null);
+    return x.map(b => { const v = G.deret(k).filter(d => d.t.startsWith(b)).map(d => d.v); return v.length ? (TOTAL(k) ? jumlahkan(v) : rerata(v)) : null; });
+  };
+  const x = bulanan ? [...new Set(G.hari.map(t => t.slice(0,7)))] : G.hari;
+  const garis = (name, k, c) => ({name, type:'line', smooth:.25, showSymbol:false, lineStyle:{width:2}, itemStyle:{color:c}, areaStyle:{color:luntur(c,'44')}, data:deret(k)});
+  const ramalMulai = rentang.bawaan && !bulanan ? {silent:true, itemStyle:{color:'#ffffff14'}, label:{color:warna('redup')}, data:[[{xAxis:tambahHari(TERKINI,1), name:'ramalan'},{xAxis:sampai}]]} : undefined;
+  grafik('suhu', {legend:{top:0,right:0,textStyle:{color:warna('redup')}}, xAxis:sumbuX(x), yAxis:{...sumbuY('°C'), scale:true}, dataZoom:zum(),
+    series:[{...garis('Maksimum','temperature_2m_max',warna('seri2')), markArea:ramalMulai}, garis('Minimum','temperature_2m_min',warna('seri1'))]});
+  grafik('hujan', {xAxis:sumbuX(x), yAxis:sumbuY(bulanan ? 'mm per bulan' : 'mm'), dataZoom:zum(),
+    series:[{name:'Curah hujan', type:'bar', data:deret('precipitation_sum'), markArea:ramalMulai, itemStyle:{borderRadius:[4,4,0,0], color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'#7cc4ff'},{offset:1,color:'#2a6fd0'}])}}]});
+
+  let awalD = satu ? tambahHari(rentang.dari,-29) : rentang.dari; if (awalD < AWAL) awalD = AWAL;
+  const hh = rangkum(await dataWilayah(w, r, awalD, rentang.sampai), 'hari_hujan', awalD);
+  el('judul-donat').textContent = satu ? 'Hari hujan, 30 hari terakhir' : 'Hari hujan dan kering';
+  donat('donat', hh ? [{name:'Hujan', color:'#3987e5', value:Math.round(hh.nilai*10)/10}, {name:'Kering', color:'#c9a24a', value:Math.round((hh.hari-hh.nilai)*10)/10}] : [], hh ? hh.hari + ' hari' : '');
+
+  const akhir = rentang.sampai; let awal = tambahHari(akhir,-364).slice(0,7) + '-01'; if (awal < AWAL) awal = AWAL;
+  const B = await dataWilayah(w, r, awal, akhir), bln = [...new Set(B.hari.map(t => t.slice(0,7)))];
+  const per = f => bln.map(b => { const v = B.deret('precipitation_sum').filter(d => d.t.startsWith(b)); return v.length ? Math.round(jumlahkan(v.map(f))*10)/10 : null; });
+  grafik('bulan', {legend:{top:0,right:0,textStyle:{color:warna('redup')}}, grid:{left:8,right:16,top:36,bottom:8,containLabel:true}, xAxis:sumbuX(bln), yAxis:sumbuY('mm'),
+    series:[{name:'Tercatat', type:'bar', itemStyle:{color:'#3987e5', borderRadius:[4,4,0,0]}, data:per(d => d.v)},
+      {name:'Normal', type:'line', symbol:'circle', symbolSize:8, itemStyle:{color:'#d95926'}, data:per(d => B.normal('precipitation_sum', d.t) ?? 0)}]});
+  await s.onchange();
+  el('judul').textContent = 'Semua variabel cuaca, ' + namaRentang();
+  el('tabel').innerHTML = tabelRentang(D, COCOK);
 });
 </script>
 </main>
