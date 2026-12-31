@@ -13,7 +13,7 @@
 <main>
 <div id="hero"></div>
 <div id="status"></div>
-<section class="kartu"><h2>Sumber</h2><p>Tiga dataset Kaggle dari pengguna <i>danielaijdkx</i>: cuaca harian kota di Indonesia, kualitas udara per jam, dan titik panas NASA FIRMS (VIIRS S-NPP dan NOAA-20).</p></section>
+<section class="kartu"><h2>Sumber</h2><p>Tiga dataset Kaggle dari pengguna <i>danielaijdkx</i>: cuaca harian kota di Indonesia, kualitas udara per jam, dan titik panas NASA FIRMS (VIIRS S-NPP dan NOAA-20).</p><p>Batas provinsi di peta: <a href="https://github.com/ans-4175/peta-indonesia-geojson">peta-indonesia-geojson</a> (lisensi MIT; sumber awalnya peta dasar BAKOSURTANAL dan Dukcapil), ditambah nama wilayah gabungan. Batasnya untuk gambaran, bukan batas resmi.</p></section>
 <section class="kartu"><h2>Cara ramalan dibuat</h2><p>Untuk tiap variabel dilatih model LightGBM dan XGBoost. Pada tiap jarak ramalan (yang ditampilkan 1 sampai 7 hari) dipakai model yang galatnya lebih kecil pada data validasi. AQI dihitung dari ramalan polutan memakai batas US EPA.</p></section>
 <section class="kartu"><h2>Keterbatasan</h2><ul>
 <li>Satu atau dua kota mewakili satu wilayah, jadi tidak menggambarkan seluruh provinsi.</li>
