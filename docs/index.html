@@ -29,6 +29,7 @@
 .atas{position:relative;min-height:310px;padding-bottom:92px;display:flex;flex-direction:column;justify-content:flex-start;isolation:isolate}
 .efek{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 .atas h2,.atas .besar,.atas .ket{text-shadow:0 2px 8px rgba(0,0,0,.75)}
+.gelembung{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#1d1b29;font-size:14px;font-weight:700;padding:4px 10px;border-radius:8px;white-space:nowrap;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.45)}
 #peta{height:520px}
 </style>
 </head>
@@ -138,11 +139,13 @@ function animasi(){
   }
   function hujan(k, w, h, t){
     rintik(k, w, h, t);
+    k.c.kotak = [];
     if (!k.rentang || !(k.total > 0)) return;
     const {g, total} = k, unit = satuanAir(total), isi = total/unit, banyak = Math.ceil(isi - 1e-9);
     const lebar = Math.min(30, (w - 24)/banyak - 6), tinggi = 44, kiri = (w - banyak*(lebar+6) + 6)/2, bawah = h - 8;
     for (let i = 0; i < banyak; i++){
       const x = kiri + i*(lebar+6), penuh = Math.min(1, isi - i), air = Math.max(3, tinggi*penuh);
+      k.c.kotak.push({x, y: bawah - tinggi - 4, w: lebar, h: tinggi + 4, teks: `${fmt(Math.min(unit, total - i*unit),1)} mm`});
       g.globalAlpha = 1; g.fillStyle = '#222030'; g.fillRect(x, bawah - tinggi, lebar, tinggi);
       g.fillStyle = '#3d8fe0'; g.beginPath(); g.moveTo(x, bawah);
       for (let px = 0; px <= lebar; px += 2) g.lineTo(x + px, bawah - air + (penuh < 1 ? Math.sin(px/5 + t*4 + i)*1.8 : 0));
@@ -163,6 +166,7 @@ function animasi(){
   }
   function api(k, w, h, t){
     const {g, banyak, butir} = k;
+    k.c.kotak = [];
     g.fillStyle = banyak ? '#4a2a1c' : '#2f7a4d'; g.globalAlpha = .9;
     g.beginPath(); g.moveTo(0, h); for (let px = 0; px <= w + 10; px += 10) g.lineTo(px, h - 9 - Math.sin(px/48)*4); g.lineTo(w, h); g.fill();
     if (!banyak){   // tidak ada titik panas: pepohonan hijau
@@ -180,6 +184,7 @@ function animasi(){
     const l = Math.min(11, (w - 16)/perBaris/2.4), kecil = baris > 1 ? .75 : 1;
     for (let i = 0; i < banyak; i++){
       const [x,y] = posisi(i), nyala = 1 + Math.sin(t*9 + i*2.1)*.14 + Math.sin(t*14 + i)*.08, tinggi = 30*kecil*nyala;
+      k.c.kotak.push({x: x - l, y: y - 30*kecil, w: l*2, h: 30*kecil + 4, teks: `${fmt(Math.min(satuanApi(k.total), Math.round(k.total) - i*satuanApi(k.total)),0)} deteksi`});
       g.globalAlpha = .92; lidah(x, y, l, tinggi, '#ff5a1f', Math.sin(t*6 + i)*4);
       lidah(x, y + 1, l*.55, tinggi*.6, '#ffd24a', Math.sin(t*7 + i)*2);
     }
@@ -203,6 +208,31 @@ function animasi(){
   };
   bingkai = requestAnimationFrame(gambar);
 }
+// ---------- klik wadah atau api untuk melihat nilainya ----------
+function gambarDi(e){
+  const atas = e.target.closest('.atas'), c = atas?.querySelector('canvas.efek');
+  if (!c) return {};
+  const r = c.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  // dicari dari belakang: api baris depan digambar terakhir
+  const kena = c.kotak?.findLast(k => x >= k.x - 3 && x <= k.x + k.w + 3 && y >= k.y && y <= k.y + k.h);
+  return {atas, kena};
+}
+let tutupGelembung;
+el('kartu').addEventListener('click', e => {
+  clearTimeout(tutupGelembung);
+  document.querySelector('.gelembung')?.remove();
+  const {atas, kena} = gambarDi(e);
+  if (!kena) return;
+  const g = document.createElement('div');
+  g.className = 'gelembung'; g.setAttribute('role', 'status'); g.textContent = kena.teks;
+  g.style.left = `${kena.x + kena.w/2}px`; g.style.top = `${kena.y - 6}px`;
+  atas.append(g);
+  tutupGelembung = setTimeout(() => g.remove(), 2500);
+});
+el('kartu').addEventListener('mousemove', e => {
+  const {atas, kena} = gambarDi(e);
+  if (atas) atas.style.cursor = kena ? 'pointer' : '';
+});
 function kartu(D){
   const satu = satuHari(), jumlahHari = selisih(rentang.dari, rentang.sampai) + 1;
   const polutanUtama = deret => {
@@ -221,8 +251,6 @@ function kartu(D){
       .reduce((m,p) => m.set(p, (m.get(p) || 0) + 1), new Map())) : null;
     const polutan = utama ? [...utama].sort((a,b) => b[1] - a[1])[0]?.[0] ?? '' : '';
     if (kunci === 'precipitation_sum') keterangan += `<br>${satu ? kelasHujan(x.nilai)[1] : `rata-rata ${fmt(harian)} mm per hari`}`;
-    if (kunci === 'precipitation_sum' && !satu && x.nilai > 0) keterangan += `<br><span class="redup">1 wadah = ${fmt(satuanAir(x.nilai),0)} mm</span>`;
-    if (kunci === 'jumlah_titik_panas' && x.nilai > 0) keterangan += `<br><span class="redup">1 api = ${fmt(satuanApi(x.nilai),0)} deteksi</span>`;
     return `<div class="kartu utama ${kelas}"${kunci === 'aqi' ? ` style="--aksen:${warnaAqi(x.nilai)}"` : ''}><div class="atas"><canvas class="efek" data-jenis="${kunci}" data-n="${harian}" data-total="${x.nilai}" data-maks="${x.tertinggi}" data-satu="${satu ? 1 : 0}" data-polutan="${polutan}" aria-hidden="true"></canvas><h2>${judul}${tandaRamal(x)}</h2>
       <div class="besar"${kunci === 'aqi' ? ` title="${kategori(Math.round(x.nilai))[1]}"` : ''}>${fmt(x.nilai,desimal)}${kunci === 'aqi' ? '' : ` <small>${sat.trim()}</small>`}</div>
       <div class="ket">${kunci === 'aqi' ? `${keterangan}<br>${polutanUtama(deret)}` : keterangan}</div>
