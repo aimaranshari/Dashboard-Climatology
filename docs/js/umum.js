@@ -142,11 +142,25 @@ function peringatan(D, t){
 // ---------- kerangka halaman ----------
 const warna = n => getComputedStyle(document.body).getPropertyValue('--' + n).trim();
 const gelap = () => true;
+// percikan bara yang naik (dipakai di ilustrasi api)
+const bara = (n, x, lebar, dasar, naik=60) => Array.from({length:n}, (_,i) =>
+  `<circle class="an-bara" cx="${x + (i*47 % lebar) - lebar/2}" cy="${dasar - (i*29 % 24)}" r="${(.9 + (i*7 % 4)*.35).toFixed(2)}" fill="${['#ffd04a','#ff8a2a','#fff0b0'][i%3]}" style="--dx:${(i*31 % 30) - 15}px;--naik:-${naik}px;animation-duration:${(1.2 + (i*13 % 10)/10).toFixed(1)}s;animation-delay:-${(i*.37 % 2).toFixed(2)}s"/>`).join('');
+// hembusan angin di kanvas: garis yang meluncur dan menggulung di ujungnya
+function hembusan(g, w, h, t){
+  g.save(); g.strokeStyle = '#e8fbff'; g.lineCap = 'round'; g.lineWidth = 2.5;
+  [[.16,.20,0],[.42,.14,.37],[.68,.17,.71],[.86,.12,.18]].forEach(([y,laju,awal]) => {
+    const p = (awal + t*laju) % 1, x = p*(w + 180) - 130, yy = y*h + Math.sin(t + awal*9)*6;
+    g.globalAlpha = Math.sin(p*Math.PI)*.45; g.beginPath(); g.moveTo(x, yy);
+    g.bezierCurveTo(x + 35, yy - 9, x + 65, yy + 9, x + 105, yy); g.arc(x + 105, yy - 7, 7, Math.PI/2, -Math.PI, true); g.stroke();
+  });
+  g.restore();
+}
+
 const HIASAN = {
-  'tema-ringkasan':`<circle cx="300" cy="60" r="70" fill="none" stroke="#c3baff" stroke-opacity=".3" stroke-width="10"/><circle cx="300" cy="60" r="42" fill="none" stroke="#c3baff" stroke-opacity=".22" stroke-width="3"/><path d="M300 30l22 30-22 34-22-34z" fill="#c3baff" fill-opacity=".75"/>`,
-  'tema-udara':`<g fill="#fff" fill-opacity=".8"><ellipse cx="290" cy="42" rx="52" ry="20"/><ellipse cx="262" cy="50" rx="34" ry="15"/><ellipse cx="326" cy="52" rx="38" ry="14"/></g><g fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-opacity=".9"><path d="M60 82h160c22 0 24-26 6-26"/><path d="M100 100h200c26 0 28 18 8 20"/></g>`,
-  'tema-cuaca':`<circle cx="322" cy="34" r="22" fill="#ffd36b" fill-opacity=".85"/><g fill="#8fb7ee"><ellipse cx="280" cy="52" rx="58" ry="22"/><ellipse cx="248" cy="60" rx="34" ry="17"/><ellipse cx="318" cy="62" rx="36" ry="15"/></g><g stroke="#5ab0ff" stroke-width="4" stroke-linecap="round"><path d="M250 88l-8 18M280 90l-8 18M310 88l-8 18"/></g>`,
-  'tema-api':`<defs><radialGradient id="n"><stop offset="0" stop-color="#ffd27a"/><stop offset=".45" stop-color="#ff7a1a" stop-opacity=".8"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient></defs><g fill="url(#n)"><circle cx="300" cy="70" r="60"/><circle cx="232" cy="92" r="30"/><circle cx="356" cy="36" r="24"/><circle cx="180" cy="48" r="12"/></g>`
+  'tema-ringkasan':`<circle class="an-putar" cx="300" cy="60" r="70" fill="none" stroke="#c3baff" stroke-opacity=".3" stroke-width="10" stroke-dasharray="70 40"/><circle cx="300" cy="60" r="42" fill="none" stroke="#c3baff" stroke-opacity=".22" stroke-width="3"/><path class="an-apung" d="M300 30l22 30-22 34-22-34z" fill="#c3baff" fill-opacity=".75"/>`,
+  'tema-udara':`<g class="an-geser" fill="#fff" fill-opacity=".8"><ellipse cx="290" cy="42" rx="52" ry="20"/><ellipse cx="262" cy="50" rx="34" ry="15"/><ellipse cx="326" cy="52" rx="38" ry="14"/></g><g class="an-angin" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-opacity=".9"><path d="M60 82h160c22 0 24-26 6-26"/><path d="M100 100h200c26 0 28 18 8 20"/></g>`,
+  'tema-cuaca':`<circle cx="322" cy="34" r="22" fill="#ffd36b" fill-opacity=".85"/><g fill="#8fb7ee"><ellipse cx="280" cy="52" rx="58" ry="22"/><ellipse cx="248" cy="60" rx="34" ry="17"/><ellipse cx="318" cy="62" rx="36" ry="15"/></g><g stroke="#5ab0ff" stroke-width="4" stroke-linecap="round">${[[252,80,0],[282,82,.5],[312,80,.25],[267,84,.75],[297,84,.1]].map(([x,y,j]) => `<path class="an-hujan" style="--dx:-12px;--dy:30px;animation-delay:-${j}s" d="M${x} ${y}l-4 10"/>`).join('')}</g>`,
+  'tema-api':`<defs><radialGradient id="n"><stop offset="0" stop-color="#ffd27a"/><stop offset=".45" stop-color="#ff7a1a" stop-opacity=".8"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient></defs><g fill="url(#n)" class="an-pijar"><circle cx="300" cy="70" r="60"/><circle cx="232" cy="92" r="30"/><circle cx="356" cy="36" r="24"/><circle cx="180" cy="48" r="12"/></g>`
 };
 function hero(judul, teks){
   return `<div class="hero"><svg viewBox="0 0 400 120" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">${HIASAN[document.body.className] || ''}</svg><h1>${judul}</h1><p>${teks}</p></div>`;
@@ -155,7 +169,6 @@ function hero(judul, teks){
 async function mulai(halaman, gambar){
   document.body.insertAdjacentHTML('afterbegin', `<header><div class="bar"><div class="judul"><i></i>Udara, Cuaca &amp; Titik Panas Indonesia</div>
     <nav>${HALAMAN.map(([u,n]) => `<a href="${u}" class="${u===halaman?'aktif':''}">${n}</a>`).join('')}</nav></div></header>`);
-  document.body.insertAdjacentHTML('beforeend', `<footer>Proyek magang, bukan informasi atau peringatan resmi BMKG. Untuk keputusan penting, ikuti kanal resmi.</footer>`);
   const utama = document.querySelector('main');
   try{
     const [meta, ramalan] = await Promise.all([ambil('meta.json'), ambil('ramalan.json')]);
@@ -166,16 +179,14 @@ async function mulai(halaman, gambar){
     const banner = document.getElementById('status');
     if (banner){
       const tua = selisih(TERKINI, hariIni());
-      banner.innerHTML = `<p class="redup">Data sampai: udara ${tgl(s.udara)}, cuaca ${tgl(s.cuaca)}, titik panas ${tgl(s.titik_panas)}. Ramalan sampai ${tgl(BATAS)}.</p>` +
-        (tua >= 8 ? `<div class="peringatan">Data terakhir sudah berumur ${tua} hari. "Terkini" di halaman ini bukan kondisi hari ini.</div>` : '');
+      banner.innerHTML = (tua >= 8 ? `<div class="peringatan">Data terakhir sudah berumur ${tua} hari. "Terkini" di halaman ini bukan kondisi hari ini.</div>` : '');
     }
     const filter = document.getElementById('filter');
     if (filter){
       filter.innerHTML = `<label for="wilayah">Wilayah</label><select id="wilayah"></select>
         <label for="dari">Dari</label><input type="date" id="dari" min="${AWAL}" max="${BATAS}">
         <label for="sampai">sampai</label><input type="date" id="sampai" min="${AWAL}" max="${BATAS}">
-        <button data-p="terkini">Terkini</button><button data-p="7">7 hari</button><button data-p="30">30 hari</button><button data-p="365">1 tahun</button><button data-p="semua">Semua</button>
-        <span class="redup" id="kota"></span>`;
+        <button data-p="terkini">Terkini</button><button data-p="7">7 hari</button><button data-p="30">30 hari</button><button data-p="365">1 tahun</button><button data-p="semua">Semua</button>`;
     }
     const pilih = document.getElementById('wilayah');
     if (pilih){
@@ -187,7 +198,7 @@ async function mulai(halaman, gambar){
     let antre = Promise.resolve();
     const ulang = () => antre = antre.then(async () => {
       const w = pilih ? meta.wilayah.find(x => x.nama === pilih.value) : null;
-      if (w){ try{ localStorage.setItem('wilayah', w.nama); }catch(e){} document.getElementById('kota').textContent = 'Diwakili: ' + w.kota; }
+      if (w){ try{ localStorage.setItem('wilayah', w.nama); }catch(e){} }
       utama.classList.add('memuat');
       await gambar({meta, ramalan, w, r: w ? (ramalan[w.nama] || {}) : null});
       utama.classList.remove('memuat');
