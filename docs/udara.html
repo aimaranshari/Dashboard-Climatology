@@ -69,8 +69,7 @@ canvas.efek{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-
 
 <div class="baris atasan">
   <section class="kartu utama" id="kartu-aqi"></section>
-  <section class="kartu kartu-peta"><h2 id="judul-peta">Peta AQI</h2><div id="peta" class="peta"></div>
-    <p class="redup">Wilayah terpilih diwarnai sesuai kategori AQI-nya. Klik wilayah lain untuk memilihnya.</p></section>
+  <section class="kartu kartu-peta"><h2 id="judul-peta">Peta AQI</h2><div id="peta" class="peta"></div></section>
 </div>
 <section class="kartu blok" id="bagian-strip"><h2>Ramalan AQI 7 hari</h2><div class="deret" id="strip"></div></section>
 <div class="baris jalan" id="jalan">
@@ -82,7 +81,7 @@ canvas.efek{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-
 <div class="baris polusi">
   <section class="kartu"><h2 id="judul-partikel">Partikel: PM2.5 dan PM10</h2>
     <div class="petak" id="angka-pm"></div>
-    <p class="kendali redup">Garis utuh data, garis putus-putus ramalan.</p>
+    <div class="kendali"></div>
     <div id="pm" class="grafik" style="height:280px"></div>
   </section>
   <section class="kartu"><h2 id="judul-gas">Gas polutan</h2>
@@ -91,7 +90,6 @@ canvas.efek{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-
     <div id="ramal" class="grafik" style="height:280px"></div>
   </section>
 </div>
-<p class="redup">Angka besar pada partikel dan gas adalah sub-indeks AQI; warnanya mengikuti kategori AQI. Sub-indeks tertinggi menjadi nilai AQI hari itu. AQI dihitung dari polutan memakai batas US EPA, bukan ISPU. Data udara tersedia sejak Agustus 2022.</p>
 <script>
 const el = id => document.getElementById(id);
 el('hero').innerHTML = hero('Kualitas Udara', 'Seberapa bersih udara yang kita hirup, hari ini dan beberapa hari ke depan.');
@@ -131,6 +129,7 @@ function animasi(){
         g.globalAlpha = .65; g.fillStyle = g.strokeStyle = b.warna; g.lineWidth = 1.3;
         g.beginPath(); g.arc(x, y, b.r, 0, 6.29); b.cincin ? g.stroke() : g.fill();
       }
+      hembusan(g, w, h, t);
     }
     if (!diam.matches) bingkai = requestAnimationFrame(gambar);
   };
@@ -172,13 +171,13 @@ function adegan(v){
   const i = v == null ? 0 : KATEGORI.indexOf(kategori(Math.round(v))), w = v == null ? '#999' : warnaAqi(v);
   const langit = ['#4d9fe0','#5b93bd','#7d8894','#80737a','#6e5d77','#57434f'][i];
   const gedung = [[6,44,16],[25,34,14],[42,50,18],[86,40,15],[104,52,12]].map(([x,y,l]) => `<rect x="${x}" y="${y}" width="${l}" height="${82-y}" fill="#1d3b47"/><path d="M${x+4} ${y+6}h3M${x+l-7} ${y+6}h3M${x+4} ${y+14}h3M${x+l-7} ${y+14}h3" stroke="#ffe08a" stroke-width="3"/>`).join('');
-  const kabut = i === 0 ? '' : `<g fill="${w}" opacity="${Math.min(.22 + i*.09, .65)}"><rect x="4" y="36" width="80" height="7" rx="3.5"/><rect x="34" y="50" width="82" height="7" rx="3.5"/><rect x="2" y="64" width="70" height="7" rx="3.5"/></g>`;
-  const debu = Array.from({length:i*9}, (_,n) => `<circle cx="${(n*37)%114+3}" cy="${(n*23)%60+10}" r="1.4" fill="${w}"/>`).join('');
+  const kabut = i === 0 ? '' : `<g class="an-geser" fill="${w}" opacity="${Math.min(.22 + i*.09, .65)}"><rect x="4" y="36" width="80" height="7" rx="3.5"/><rect x="34" y="50" width="82" height="7" rx="3.5"/><rect x="2" y="64" width="70" height="7" rx="3.5"/></g>`;
+  const debu = Array.from({length:i*9}, (_,n) => `<circle class="an-apung" style="animation-delay:-${(n*.31%2.4).toFixed(2)}s;animation-duration:${1.4 + n%3*.5}s" cx="${(n*37)%114+3}" cy="${(n*23)%60+10}" r="1.4" fill="${w}"/>`).join('');
   const orang = `<circle cx="68" cy="58" r="9" fill="#f1c7a3"/><path d="M55 90c0-30 26-30 26 0z" fill="#2aa697"/><circle cx="65" cy="56" r="1.2" fill="#333"/><circle cx="71" cy="56" r="1.2" fill="#333"/>${
     i >= 2 ? '<path d="M61 61q7-3 14 0v4q-7 6-14 0z" fill="#fff"/><path d="M61 62l-3-4M75 62l3-4" stroke="#fff"/>' : `<path d="M64 62q4 ${i ? 1 : 4} 8 0" stroke="#333" fill="none" stroke-width="1.3"/>`}`;
   const teks = v == null ? 'tidak ada data' : 'Udara ' + kategori(Math.round(v))[1].toLowerCase();
   return `<svg class="adegan" viewBox="0 0 120 90" role="img" aria-label="${teks}"><title>${teks}</title><rect width="120" height="90" rx="12" fill="${langit}"/>
-    ${i === 0 ? '<circle cx="98" cy="20" r="10" fill="#ffd24a"/>' : ''}${gedung}<path d="M0 82h120v8H0z" fill="#12303a"/>${kabut}${debu}${orang}</svg>`;
+    ${i === 0 ? '<circle cx="98" cy="20" r="10" fill="#ffd24a"/>' : ''}${gedung}<path d="M0 82h120v8H0z" fill="#12303a"/>${kabut}${debu}${orang}<g class="an-angin" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".75"><path d="M4 24c14-6 24 5 40 0 8-3 6-11 0-9"/><path d="M62 14c12-5 22 4 36 0 9-3 7-10 1-8"/><path d="M10 46c10-4 20 4 32 0"/></g></svg>`;
 }
 function strip(D){
   el('bagian-strip').hidden = !rentang.bawaan;
@@ -223,7 +222,7 @@ function partikel(D){
   el('judul-partikel').textContent = 'Partikel: PM2.5 dan PM10' + (satuHari() ? '' : ' (rata-rata)');
   el('angka-pm').innerHTML = [['PM2.5',p25,'#17a08f',2,'≤2,5 µm, sekitar 1/28 tebal rambut'],['PM10',p10,'#d9702c',8,'≤10 µm, sekitar 1/7 tebal rambut']].map(([n,x,c,jari,ukuran]) =>
     ubin(`<i style="width:12px;height:12px;border-radius:50%;background:${c}"></i>${n}`, x,
-      `<svg class="banding" viewBox="0 0 120 120" role="img" aria-label="Ukuran ${n} dibanding penampang rambut"><circle cx="60" cy="60" r="56" fill="#ffffff0d" stroke="#9fcbcb" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="60" cy="60" r="${jari}" fill="${c}"/></svg><div class="redup">${ukuran}<br>Lingkaran putus-putus: rambut ±70 µm</div>`)).join('');
+      `<svg class="banding" viewBox="0 0 120 120" role="img" aria-label="Ukuran ${n} dibanding penampang rambut"><circle cx="60" cy="60" r="56" fill="#ffffff0d" stroke="#9fcbcb" stroke-width="1.5" stroke-dasharray="4 4"/><circle class="an-apung" cx="60" cy="60" r="${jari}" fill="${c}"/></svg><div class="redup">${ukuran}<br>Lingkaran putus-putus: rambut ±70 µm</div>`)).join('');
 }
 // satu bentuk ubin untuk semua polutan
 function ubin(judul, x, tambahan){
@@ -253,10 +252,10 @@ async function grafikPartikel(w, r){
 
 // ---------- gas ----------
 const GAS = {
-  'O\u2083':['Ozon','Terbentuk dari reaksi polutan dengan sinar matahari','<circle cx="28" cy="20" r="8" fill="#ffd24a"/><path d="M28 3v5M28 32v5M11 20h5M40 20h5M16 8l4 4M36 28l4 4M16 32l4-4M36 12l4-4" stroke="#ffd24a" stroke-width="2.5" stroke-linecap="round"/>'],
-  'CO':['Karbon monoksida','Pembakaran yang tidak sempurna','<path d="M10 34h36l-4-8H14z" fill="#8a6a50"/><path d="M28 6c8 8 10 12 6 18a7 7 0 0 1-12 0c-3-5 1-8 3-11 1 3 2 4 4 4 1-3 0-7-1-11z" fill="#ff7a3a"/>'],
-  'NO\u2082':['Nitrogen dioksida','Knalpot kendaraan dan pembangkit','<path d="M8 28v-8l6-2 5-8h16l6 8 7 2v8z" fill="#8fd3e8"/><circle cx="17" cy="29" r="5" fill="#123"/><circle cx="38" cy="29" r="5" fill="#123"/><circle cx="4" cy="30" r="3" fill="#b9c4c9"/>'],
-  'SO\u2082':['Sulfur dioksida','Pembakaran batu bara dan letusan gunung api','<path d="M8 36V20l10 6v-6l10 6v-6l10 6V8h8v28z" fill="#9fb4bd"/><circle cx="42" cy="4" r="3" fill="#cfd8dc"/><circle cx="49" cy="3" r="2.5" fill="#cfd8dc"/>']
+  'O\u2083':['Ozon','Terbentuk dari reaksi polutan dengan sinar matahari','<circle cx="28" cy="20" r="8" fill="#ffd24a"/><path class="an-putar" d="M28 3v5M28 32v5M11 20h5M40 20h5M16 8l4 4M36 28l4 4M16 32l4-4M36 12l4-4" stroke="#ffd24a" stroke-width="2.5" stroke-linecap="round"/>'],
+  'CO':['Karbon monoksida','Pembakaran yang tidak sempurna','<path d="M10 34h36l-4-8H14z" fill="#8a6a50"/><path class="an-api" d="M28 6c8 8 10 12 6 18a7 7 0 0 1-12 0c-3-5 1-8 3-11 1 3 2 4 4 4 1-3 0-7-1-11z" fill="#ff7a3a"/>'],
+  'NO\u2082':['Nitrogen dioksida','Knalpot kendaraan dan pembangkit','<path d="M8 28v-8l6-2 5-8h16l6 8 7 2v8z" fill="#8fd3e8"/><circle cx="17" cy="29" r="5" fill="#123"/><circle cx="38" cy="29" r="5" fill="#123"/><circle class="an-geser" cx="6" cy="30" r="3" fill="#b9c4c9"/><circle class="an-cipratan" cx="3" cy="25" r="2.5" fill="#b9c4c9"/>'],
+  'SO\u2082':['Sulfur dioksida','Pembakaran batu bara dan letusan gunung api','<path d="M8 36V20l10 6v-6l10 6v-6l10 6V8h8v28z" fill="#9fb4bd"/><circle class="an-bara" style="--dx:8px;--naik:-7px" cx="40" cy="6" r="3" fill="#cfd8dc"/><circle class="an-bara" style="--dx:10px;--naik:-9px;animation-delay:-.8s" cx="40" cy="6" r="2.5" fill="#cfd8dc"/>']
 };
 function gas(D){
   el('judul-gas').textContent = 'Gas polutan' + (satuHari() ? '' : ' (rata-rata)');
