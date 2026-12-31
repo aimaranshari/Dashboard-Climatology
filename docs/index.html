@@ -8,6 +8,7 @@
 <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="js/umum.js"></script>
+<script src="js/provinsi.js"></script>
 <style>
 .kartu.utama{border-top:6px solid var(--aksen);text-align:center;padding:22px 20px}
 .utama.udara{--aksen:#c3baff}.utama.hujan{--aksen:#5aa9ff}.utama.api{--aksen:#ff8a3d}
@@ -28,6 +29,7 @@
 .atas{position:relative;min-height:310px;padding-bottom:92px;display:flex;flex-direction:column;justify-content:flex-start;isolation:isolate}
 .efek{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 .atas h2,.atas .besar,.atas .ket{text-shadow:0 2px 8px rgba(0,0,0,.75)}
+#peta{height:520px}
 </style>
 </head>
 <body class="tema-ringkasan">
@@ -38,7 +40,7 @@
 <h2 id="judul"></h2>
 <div class="kisi" id="kartu"></div>
 <section class="kartu" id="bagian-strip"><h2>Ramalan 7 hari</h2><div class="strip" id="strip"></div></section>
-<section class="kartu"><h2 id="judul-peta"></h2><div id="peta" class="peta"></div><p class="redup">Klik lingkaran untuk memilih wilayah. Abu-abu berarti tidak ada data.</p></section>
+<section class="kartu"><h2 id="judul-peta"></h2><div id="peta" class="peta"></div><p class="redup">Hanya wilayah terpilih yang diwarnai, sesuai kategori AQI-nya. Klik wilayah lain untuk memilihnya. Abu-abu berarti tidak ada data.</p></section>
 <script>
 let peta, lapis;
 const el = id => document.getElementById(id);
@@ -236,19 +238,30 @@ function kartu(D){
 async function gambarPeta(meta, ramalan, w, dari, sampai){
   const tahun = (await Promise.all(tahunAntara(dari,sampai).map(t => ambil(`ringkasan/${t}.json`, true)))).filter(Boolean);
   peta ??= petaDasar('peta');
-  lapis?.remove(); lapis = L.layerGroup().addTo(peta);
+  const aqi = {};
   for (const x of meta.wilayah){
-    const k = KOORDINAT[x.nama]; if (!k) continue;
     const nilai = new Map();
     for (const d of tahun) d.tanggal.forEach((t,i) => { const v = d.wilayah[x.nama]?.aqi[i]; if (v != null && t >= dari && t <= sampai) nilai.set(t,v); });
     const rr = ramalan[x.nama];
     rr?.aqi?.tanggal.forEach((t,i) => { if (!nilai.has(t) && t > rr.pm2_5_mean.data_sampai && t >= dari && t <= sampai && t <= BATAS) nilai.set(t, rr.aqi.harian[i]); });
-    const v = nilai.size ? Math.round(rerata([...nilai.values()])) : null;
-    L.circleMarker(k, {radius: x.nama === w.nama ? 12 : 8, color: x.nama === w.nama ? '#000' : '#555', weight: x.nama === w.nama ? 3 : 1,
-      fillColor: v == null ? '#bbb' : kategori(v)[2], fillOpacity:.95})
-      .bindTooltip(`${x.nama}: ${v == null ? 'tidak ada data' : 'AQI ' + v + ', ' + kategori(v)[1]}`)
-      .on('click', () => { const s = el('wilayah'); s.value = x.nama; s.onchange(); }).addTo(lapis);
+    if (nilai.size) aqi[x.nama] = Math.round(rerata([...nilai.values()]));
   }
+  lapis?.remove();
+  const dipilih = f => f.properties.wilayah === w.nama;
+  lapis = L.geoJSON(PROVINSI, {
+    attribution: 'Batas: <a href="https://github.com/ans-4175/peta-indonesia-geojson">peta-indonesia-geojson</a> (MIT)',
+    style: f => dipilih(f)
+      ? {color:'#fff', weight:2, fillColor: aqi[w.nama] == null ? '#999' : kategori(aqi[w.nama])[2], fillOpacity:.8}
+      : {color:'#8d89a8', weight:.7, fillColor:'#000', fillOpacity:0},
+    onEachFeature: (f, l) => {
+      const n = f.properties.wilayah, v = aqi[n];
+      l.bindTooltip(`${n}: ${v == null ? 'tidak ada data' : 'AQI ' + v + ', ' + kategori(v)[1]}`, {sticky:true})
+        .on('click', () => { const s = el('wilayah'); if (![...s.options].some(o => o.value === n)) return; s.value = n; s.onchange(); });
+    }
+  }).addTo(peta);
+  // perbesar otomatis ke wilayah terpilih (termasuk semua provinsi gabungannya)
+  const batasWilayah = L.featureGroup(lapis.getLayers().filter(l => dipilih(l.feature))).getBounds();
+  if (batasWilayah.isValid()){ peta.invalidateSize(); peta.fitBounds(batasWilayah, {padding:[24,24], animate:false}); }
 }
 mulai('index.html', async ({meta, ramalan, w, r}) => {
   const besok = tambahHari(TERKINI,1);
@@ -260,7 +273,7 @@ mulai('index.html', async ({meta, ramalan, w, r}) => {
     el('strip').innerHTML = D.hari.slice(1).map(t => kartuRamalan(D,t)).join('');
   }
   const a = rentang.bawaan ? besok : rentang.dari, b = rentang.bawaan ? besok : rentang.sampai;
-  el('judul-peta').textContent = rentang.bawaan ? `AQI seluruh wilayah, ${tgl(besok)} (ramalan)` : `${satuHari() ? 'AQI' : 'AQI rerata'} seluruh wilayah`;
+  el('judul-peta').textContent = rentang.bawaan ? `AQI ${w.nama}, ${tgl(besok)} (ramalan)` : `${satuHari() ? 'AQI' : 'AQI rerata'} ${w.nama}`;
   await gambarPeta(meta, ramalan, w, a, b);
 });
 </script>
