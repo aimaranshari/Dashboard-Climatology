@@ -70,3 +70,26 @@ main.memuat{opacity:.55}
   .tiga{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}
 }
 @media (max-width:480px){main,.bar{padding-left:12px;padding-right:12px}.duo{flex-direction:column}.duo>div:first-child{flex:none}.hero svg{display:none}}
+
+/* ---------- gerak ilustrasi ---------- */
+.an-hujan{animation:an-hujan .9s linear infinite}
+@keyframes an-hujan{0%{transform:translate(0,0);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),var(--dy));opacity:.35}}
+.an-cipratan{animation:an-cipratan 1s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes an-cipratan{0%{transform:scale(.2);opacity:.9}100%{transform:scale(1.4);opacity:0}}
+.an-geser{animation:an-geser 4s ease-in-out infinite alternate}
+@keyframes an-geser{from{transform:translateX(-5px)}to{transform:translateX(5px)}}
+.an-apung{animation:an-apung 2.4s ease-in-out infinite alternate}
+@keyframes an-apung{from{transform:translateY(-2.5px)}to{transform:translateY(2.5px)}}
+.an-angin{stroke-dasharray:46 18;animation:an-angin 1.4s linear infinite}
+@keyframes an-angin{to{stroke-dashoffset:-64}}
+.an-putar{animation:an-putar 14s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes an-putar{to{transform:rotate(360deg)}}
+.an-api{animation:an-api .7s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes an-api{from{transform:scale(.93,.9) skewX(-2deg)}to{transform:scale(1.04,1.1) skewX(2deg)}}
+.an-bara{animation:an-bara 1.6s ease-out infinite}
+@keyframes an-bara{0%{transform:translate(0,0);opacity:0}15%{opacity:1}100%{transform:translate(var(--dx),var(--naik));opacity:0}}
+.an-goyang{animation:an-goyang 2.6s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes an-goyang{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+.an-pijar{animation:an-pijar 1.8s ease-in-out infinite alternate}
+@keyframes an-pijar{from{opacity:1}to{opacity:.55}}
+@media (prefers-reduced-motion:reduce){[class*="an-"]{animation:none}}
