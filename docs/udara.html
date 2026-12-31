@@ -19,32 +19,46 @@
   .baris.polusi{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 }
 .utama{text-align:center;border-top:6px solid var(--aksen,#4fd8c6)}
-.atas{position:relative;min-height:300px;display:flex;flex-direction:column;justify-content:center;isolation:isolate}
+.atas{position:relative;flex:1;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;isolation:isolate}
+.utama{display:flex;flex-direction:column}
+.atas h2{margin:0}
 canvas.efek{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 .atas > *:not(canvas){text-shadow:0 2px 8px rgba(0,0,0,.75)}
 .besar{font-size:clamp(72px,8vw,116px);font-weight:800;line-height:1.05;color:var(--aksen)}
-.ket{font-size:17px;font-weight:600}
+.ket{font-size:18px;font-weight:600}
+.cap{display:inline-block;font-size:clamp(20px,1.7vw,28px);font-weight:800;padding:6px 24px;border-radius:999px;line-height:1.3;text-shadow:none}
+.saran{font-size:17px;line-height:1.5;max-width:520px;margin:4px 0}
+.atas .adegan{max-width:300px;margin:4px 0}
+.skala{width:100%;max-width:520px;margin:8px auto 0}
+.skala .pita{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:2px;height:10px}
+.skala .pita i{border-radius:3px}
+.skala .pita b{position:absolute;top:-4px;width:6px;height:18px;margin-left:-3px;border-radius:3px;background:#fff;box-shadow:0 0 0 2px #06252b}
+.skala .batas{display:grid;grid-template-columns:repeat(6,1fr);font-size:11px;color:var(--redup);text-align:right;margin-top:6px}
 .peringkat{text-align:left;margin-top:16px}
 .peringkat h3{font-size:14px;margin:0 0 6px;color:var(--redup)}
 .peringkat ol{list-style:none;margin:0;padding:0}
 .peringkat li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--garis)}
 .kartu-peta{display:flex;flex-direction:column}
-#peta{flex:1;min-height:420px;height:auto}
+#peta{flex:1;min-height:480px;height:auto}
 .deret{display:grid;grid-template-columns:repeat(auto-fit,minmax(146px,1fr));gap:10px}
 .hari{text-align:center;border:1px solid var(--garis);border-radius:14px;padding:12px}
 .adegan{width:100%;height:auto;display:block;margin:8px 0 6px}
 .angka-ramal{font-size:40px;font-weight:800;line-height:1.1}
 .legenda{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;font-size:13px;margin-top:10px}
 .legenda i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.partikel{position:relative;height:190px;isolation:isolate;border-radius:14px;overflow:hidden;background:#0a2b31}
-.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0;text-align:center}
-.duo b{display:block;font-size:44px;line-height:1.1}
-.ukuran{width:100%;max-width:420px;display:block;margin:0 auto 8px}
-.gas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tabung{position:relative;isolation:isolate;overflow:hidden;border:1px solid var(--garis);border-radius:14px;padding:12px;text-align:center}
-.tabung svg{width:56px;height:40px;display:block;margin:0 auto}
-.tabung b{display:block;font-size:38px;line-height:1.15}
-.tabung .redup{font-size:12px}
+.petak{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:10px;margin-bottom:12px}
+@media (min-width:860px){ .petak{height:440px} }
+.ubin{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px solid var(--garis);border-radius:14px;padding:12px;text-align:center}
+.ubin .nama{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
+.ubin .nama svg{width:30px;height:22px;flex:none}
+.ubin b{font-size:48px;line-height:1.05}
+.ubin .kat{font-size:14px;font-weight:700}
+.ubin .redup{font-size:12px}
+.ubin .skala{max-width:220px;margin:6px auto 2px}
+.ubin .skala .pita{height:7px}
+.ubin .skala .pita b{top:-3px;height:13px;font-size:0}
+.ubin .banding{width:120px;height:120px;margin:6px 0 2px}
+.kendali{height:52px;display:flex;align-items:center;margin:0}
 </style>
 </head>
 <body class="tema-udara">
@@ -67,17 +81,13 @@ canvas.efek{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-
 
 <div class="baris polusi">
   <section class="kartu"><h2 id="judul-partikel">Partikel: PM2.5 dan PM10</h2>
-    <svg class="ukuran" viewBox="0 0 420 96" role="img" aria-label="Perbandingan ukuran: rambut sekitar 70 mikrometer, PM10 10 mikrometer, PM2.5 2,5 mikrometer">
-      <circle cx="60" cy="42" r="40" fill="none" stroke="#9fcbcb" stroke-width="2" stroke-dasharray="4 4"/><circle cx="210" cy="42" r="12" fill="#d9702c"/><circle cx="340" cy="42" r="4" fill="#17a08f"/>
-      <g fill="#9fcbcb" font-size="12" text-anchor="middle"><text x="60" y="94">Rambut ±70 µm</text><text x="210" y="94">PM10 ≤10 µm</text><text x="340" y="94">PM2.5 ≤2,5 µm</text></g></svg>
-    <div class="partikel"><canvas class="efek" id="awan-partikel" aria-hidden="true"></canvas></div>
-    <div class="duo" id="angka-pm"></div>
+    <div class="petak" id="angka-pm"></div>
+    <p class="kendali redup">Garis utuh data, garis putus-putus ramalan.</p>
     <div id="pm" class="grafik" style="height:280px"></div>
-    <p class="redup">Garis utuh data, garis putus-putus ramalan.</p>
   </section>
   <section class="kartu"><h2 id="judul-gas">Gas polutan</h2>
-    <div class="gas" id="gas"></div>
-    <div class="pilihan"><select id="var" aria-label="Gas polutan"></select></div>
+    <div class="petak" id="gas"></div>
+    <div class="pilihan kendali"><select id="var" aria-label="Gas polutan"></select></div>
     <div id="ramal" class="grafik" style="height:280px"></div>
   </section>
 </div>
@@ -89,6 +99,15 @@ const warnaAqi = v => { const c = kategori(Math.round(v))[2]; return ({'#8F3F97'
 const tandaRamalan = x => x && x.ramal ? ' <span class="tanda">ramalan</span>' : '';
 const acak = (a,b) => a + Math.random()*(b-a), batas = (v,a,b) => Math.max(a, Math.min(b,v));
 let peta, lapis;
+
+// pita enam kategori (lebar sama) dengan penanda pada nilai
+const BATAS_AQI = [0,50,100,150,200,300,500];
+function skala(v, angka){
+  const i = Math.min(5, BATAS_AQI.slice(1).findIndex(x => v <= x) + (v > 500 ? 6 : 0));
+  const posisi = (i + batas((v - BATAS_AQI[i]) / (BATAS_AQI[i+1] - BATAS_AQI[i]), 0, 1)) / 6 * 100;
+  return `<div class="skala" role="img" aria-label="Skala AQI: ${Math.round(v)}, ${kategori(Math.round(v))[1]}"><div class="pita">${KATEGORI.map(k => `<i style="background:${k[2]}"></i>`).join('')}<b style="left:${posisi}%"></b></div>${
+    angka ? `<div class="batas">${BATAS_AQI.slice(1).map(x => `<span>${x}</span>`).join('')}</div>` : ''}</div>`;
+}
 
 // ---------- animasi partikel ----------
 let bingkai;
@@ -138,8 +157,11 @@ function kartuAqi(D){
   kartu.innerHTML = `<div class="atas"><canvas class="efek" aria-hidden="true"></canvas>
     <h2>${satu ? 'AQI' : 'AQI rata-rata'}${tandaRamalan(a)}</h2>
     <div class="besar" title="${kategori(Math.round(a.nilai))[1]}">${fmt(a.nilai,0)}</div>
+    <div class="cap" style="background:${kategori(Math.round(a.nilai))[2]};color:${kategori(Math.round(a.nilai))[3]}">${kategori(Math.round(a.nilai))[1]}</div>
     <div class="ket">${satu ? `Polutan utama: ${nama}` : `Polutan utama terbanyak: ${nama} (${fmt(kali,0)} hari)`}</div>
-    <p class="redup">${kategori(Math.round(a.nilai))[4]}</p>
+    ${satu ? adegan(a.nilai) : ''}
+    <p class="saran">${kategori(Math.round(a.nilai))[4]}</p>
+    ${skala(a.nilai, true)}
     ${a.hari < hari ? `<div class="redup">Data tersedia ${fmt(a.hari,0)} dari ${fmt(hari,0)} hari.</div>` : ''}</div>
     ${satu ? '' : peringkat(deret, true) + peringkat(deret, false)}`;
   isiAwan(kartu.querySelector('canvas'), [{jumlah:batas(Math.round(a.nilai*.9),12,280), warna:warnaAqi(a.nilai), rMin:1, rMax:3}]);
@@ -199,11 +221,16 @@ const nilaiPolutan = (D, p) => { const d = D.deret(p[1]); return d.length ? {kon
 function partikel(D){
   const [p25, p10] = AQI_POLUTAN.slice(0,2).map(p => nilaiPolutan(D,p));
   el('judul-partikel').textContent = 'Partikel: PM2.5 dan PM10' + (satuHari() ? '' : ' (rata-rata)');
-  el('angka-pm').innerHTML = [['PM2.5',p25,'#17a08f'],['PM10',p10,'#d9702c']].map(([n,x,c]) =>
-    `<div><div><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${c};margin-right:6px"></i>${n}${tandaRamalan(x)}</div><b${x ? ` style="color:${warnaAqi(x.sub)}" title="${kategori(x.sub)[1]}"` : ''}>${x ? x.sub : '–'}</b><div class="redup">${x ? fmt(x.kons) + ' µg/m³' : 'tidak ada data'}</div></div>`).join('');
-  isiAwan(el('awan-partikel'), [
-    {jumlah: p25 ? batas(Math.round(p25.kons*3),8,320) : 0, warna:'#2fd0bb', rMin:.9, rMax:2.2},
-    {jumlah: p10 ? batas(Math.round(p10.kons*.7),4,110) : 0, warna:'#ff9a4a', rMin:3, rMax:6}]);
+  el('angka-pm').innerHTML = [['PM2.5',p25,'#17a08f',2,'≤2,5 µm, sekitar 1/28 tebal rambut'],['PM10',p10,'#d9702c',8,'≤10 µm, sekitar 1/7 tebal rambut']].map(([n,x,c,jari,ukuran]) =>
+    ubin(`<i style="width:12px;height:12px;border-radius:50%;background:${c}"></i>${n}`, x,
+      `<svg class="banding" viewBox="0 0 120 120" role="img" aria-label="Ukuran ${n} dibanding penampang rambut"><circle cx="60" cy="60" r="56" fill="#ffffff0d" stroke="#9fcbcb" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="60" cy="60" r="${jari}" fill="${c}"/></svg><div class="redup">${ukuran}<br>Lingkaran putus-putus: rambut ±70 µm</div>`)).join('');
+}
+// satu bentuk ubin untuk semua polutan
+function ubin(judul, x, tambahan){
+  return `<div class="ubin"><div class="nama">${judul}${tandaRamalan(x)}</div>
+    <b${x ? ` style="color:${warnaAqi(x.sub)}"` : ''}>${x ? x.sub : '–'}</b>
+    ${x ? `<div class="kat" style="color:${warnaAqi(x.sub)}">${kategori(x.sub)[1]}</div>${skala(x.sub)}` : ''}
+    <div class="redup">${x ? fmt(x.kons) + ' µg/m³' : 'tidak ada data'}</div>${tambahan}</div>`;
 }
 async function grafikPartikel(w, r){
   let dari = selisih(rentang.dari, rentang.sampai) < 13 ? tambahHari(rentang.sampai,-29) : rentang.dari, sampai = rentang.bawaan ? BATAS : rentang.sampai;
@@ -234,10 +261,7 @@ const GAS = {
 function gas(D){
   el('judul-gas').textContent = 'Gas polutan' + (satuHari() ? '' : ' (rata-rata)');
   el('gas').innerHTML = AQI_POLUTAN.slice(2).map(p => { const x = nilaiPolutan(D,p), [nama, asal, ikon] = GAS[p[0]];
-    return `<div class="tabung"><canvas class="efek" aria-hidden="true" data-sub="${x ? x.sub : ''}"></canvas><svg viewBox="0 0 56 40" aria-hidden="true">${ikon}</svg>
-      <div>${nama} (${p[0]})${tandaRamalan(x)}</div><b${x ? ` style="color:${warnaAqi(x.sub)}" title="${kategori(x.sub)[1]}"` : ''}>${x ? x.sub : '–'}</b>
-      <div class="redup">${x ? fmt(x.kons) + ' µg/m³' : 'tidak ada data'}<br>${asal}</div></div>`; }).join('');
-  el('gas').querySelectorAll('canvas').forEach(c => { const s = c.dataset.sub; if (s !== '') isiAwan(c, [{jumlah:batas(Math.round(+s*.35),3,90), warna:warnaAqi(+s), rMin:2.5, rMax:6, cincin:true}]); });
+    return ubin(`<svg viewBox="0 0 56 40" aria-hidden="true">${ikon}</svg>${nama.replace('Karbon monoksida','CO').replace('Nitrogen dioksida','NO\u2082').replace('Sulfur dioksida','SO\u2082').replace('Ozon','Ozon (O\u2083)')}`, x, `<div class="redup">${asal}</div>`); }).join('');
 }
 
 mulai('udara.html', async ({meta, ramalan, w, r}) => {
