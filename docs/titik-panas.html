@@ -75,6 +75,9 @@ svg.api-satuan[viewBox="0 0 120 70"]{max-width:150px}
 @media (min-width:860px){
   .tiga-kartu{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+.panggung{position:relative;flex:1;width:100%;min-height:250px;overflow:hidden;border-radius:14px}
+.panggung svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;text-shadow:none}
+.atas > .panggung{text-shadow:none}
 .kobaran{width:100%;max-width:300px;height:auto;display:block;margin:0 auto;overflow:visible}
 .kobaran.amat{max-width:370px}
 .percik{animation:percik ease-out infinite}
@@ -106,7 +109,6 @@ svg.api-satuan[viewBox="0 0 120 70"]{max-width:150px}
   <section class="kartu"><h2>Tingkat keyakinan</h2><div id="yakin" style="display:flex;flex:1;flex-direction:column"></div></section>
   <section class="kartu"><h2>Deteksi per satelit</h2><div id="satelit" style="display:flex;flex:1"></div></section>
 </div>
-<p class="redup">Tiga kartu di atas menghitung deteksi tercatat dari semua satelit, jadi jumlahnya bisa lebih besar daripada angka utama yang merupakan rata-rata antarsatelit.</p>
 <script>
 const el = id => document.getElementById(id);
 el('hero').innerHTML = hero('Titik Panas', 'Deteksi panas dari satelit VIIRS. Bukan jumlah kejadian kebakaran.');
@@ -118,35 +120,44 @@ const SATELIT = [['suomi_npp','S-NPP','#ff8a2a'],['noaa_20','NOAA-20','#ffd04a']
 // ---------- ilustrasi api ----------
 const api = (x,y,s,jeda=0) => `<g transform="translate(${x} ${y}) scale(${s})"><g class="nyala" style="animation-delay:-${jeda}s"><path d="M10 0C17 7 20 12 20 18a10 10 0 0 1-20 0c0-5 3-8 5-10 0 4 2 5 3 5 2-4 1-9 2-13z" fill="#ff6a1f"/><path d="M10 12c4 4 5 7 5 9a5 5 0 0 1-10 0c0-3 3-5 5-9z" fill="#ffd04a"/></g></g>`;
 const daun = `<svg class="api-satuan" viewBox="0 0 120 70" role="img" aria-label="Tidak ada titik panas"><path d="M38 52C36 24 58 12 86 14c0 28-16 44-42 40z" fill="#4fae62"/><path d="M34 60c10-18 24-30 42-38" stroke="#d8f5df" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`;
-const percikan = (n, x, lebar, dasar) => Array.from({length:n}, (_,i) =>
-  `<circle class="percik" cx="${x + (i*47 % lebar) - lebar/2}" cy="${dasar - (i*29 % 60)}" r="${(1 + (i*7 % 4)*.45).toFixed(1)}" fill="${['#ffd04a','#ff8a2a','#fff0b0'][i%3]}" style="--dx:${(i*31 % 40) - 20}px;animation-duration:${(1.3 + (i*13 % 10)/10).toFixed(1)}s;animation-delay:-${(i*.29 % 2).toFixed(2)}s"/>`).join('');
 // satu kobaran: tiga lapis lidah api yang berkedip bergantian; dasar di (100,160)
 const lidah = (d, warnaLidah, jeda) => `<path class="nyala" style="animation-delay:-${jeda}s" d="${d}" fill="${warnaLidah}"/>`;
 const kobaran = () => lidah('M100 14C116 44 138 52 134 80C148 74 150 60 148 50C172 76 180 100 170 126C160 152 134 162 100 162C66 162 38 150 30 124C22 98 34 72 52 56C50 72 56 84 68 88C62 60 92 48 100 14Z','#e8481a',0)
   + lidah('M102 52C112 76 134 86 130 108C140 104 144 96 144 90C158 112 156 140 136 152C124 160 110 161 100 161C74 161 52 148 52 122C52 104 62 92 72 84C72 98 80 106 88 108C82 86 98 74 102 52Z','#ff8a22',.45)
   + lidah('M100 94C108 112 126 120 124 138C122 154 112 160 100 160C86 160 74 152 74 138C74 124 84 118 88 108C90 120 96 124 100 124C96 112 98 104 100 94Z','#ffd04a',.8);
-function satuanApi(n){
-  const banyak = Math.round(n);
-  if (banyak < 1) return daun + '<p class="redup">Tidak ada deteksi</p>';
-  if (banyak <= 20){
-    const kolom = Math.min(banyak, 10), baris = Math.ceil(banyak/10);
-    return `<svg class="api-satuan" style="max-width:${kolom*34}px" viewBox="0 0 ${kolom*24} ${baris*34}" role="img" aria-label="${banyak} api">${
-      Array.from({length:banyak}, (_,i) => api(2 + (i%10)*24, 3 + Math.floor(i/10)*34, 1, (i*.37%1.2).toFixed(2))).join('')}</svg><p class="redup">1 api = 1 deteksi</p>`;
+// ilustrasi kartu utama: mengisi sisa tinggi kartu
+const pinus = (x,y,k,warnaPohon,jeda) => `<g transform="translate(${x} ${y}) scale(${k})"><g class="an-goyang" style="animation-delay:-${jeda}s"><path d="M0-52l15 22h-8l13 19h-40l13-19h-8z" fill="${warnaPohon}"/></g><rect x="-3" y="-11" width="6" height="11" fill="#7a5436"/></g>`;
+function panggung(nilai){
+  const n = Math.round(nilai);
+  let isi, teks;
+  if (n < 1){
+    teks = 'Tidak ada deteksi';
+    isi = `<circle cx="164" cy="30" r="15" fill="#ffd24a"/><g class="an-putar" stroke="#ffd24a" stroke-width="3" stroke-linecap="round"><path d="M164 6v5M164 49v5M140 30h5M183 30h5M147 13l4 4M177 43l4 4M147 47l4-4M177 17l4-4"/></g>
+      <g class="an-geser" fill="#ffffff2e"><circle cx="40" cy="44" r="12"/><circle cx="56" cy="38" r="16"/><circle cx="73" cy="45" r="11"/><rect x="40" y="43" width="34" height="13" rx="6"/></g>
+      <path d="M-400 146q50-16 100 0t100 0 100 0 100 0 100 0 100-8 100 4 100 0 100 0 100 0v40h-1000z" fill="#245c40"/>
+      ${pinus(30,152,1.35,'#35a164',0)}${pinus(68,156,.95,'#2e8b57',.8)}${pinus(132,155,1.1,'#2e8b57',1.6)}${pinus(172,151,1.5,'#35a164',.4)}${pinus(101,158,1.7,'#46b877',1.2)}`;
+  } else if (n <= 20){
+    teks = `${n} api, satu untuk tiap deteksi`;
+    const baris = n <= 4 ? 1 : n <= 10 ? 2 : n <= 15 ? 3 : 4, kolom = Math.ceil(n/baris), k = Math.min(3.2, 150/(baris*34), 190/(kolom*26));
+    isi = `<ellipse class="an-pijar" cx="100" cy="125" rx="110" ry="62" fill="url(#pijar)"/><path d="M-400 158q100-10 200 0t200 0 200 0 200 0 200 0 200 0v30h-1200z" fill="#1c0b0a"/>` +
+      Array.from({length:n}, (_,i) => { const b = Math.floor(i/kolom), diBaris = Math.min(kolom, n - b*kolom);
+        return api(100 + ((i%kolom) - diBaris/2)*26*k + 3*k, 162 - (baris - b)*32*k, k, (i*.23 % 1.1).toFixed(2)); }).join('') + bara(Math.min(10 + n, 26), 100, 170, 140, 110);
+  } else {
+    const amat = n > 100;
+    teks = `Kobaran api, ${n} deteksi`;
+    isi = `<ellipse class="an-pijar" cx="100" cy="118" rx="${amat ? 128 : 104}" ry="66" fill="url(#pijar)"/><path d="M-400 158q100-10 200 0t200 0 200 0 200 0 200 0 200 0v30h-1200z" fill="#1c0b0a"/>
+      <g transform="translate(100 162) scale(${amat ? 1.08 : .9}) translate(-100 -162)">${kobaran()}</g>${bara(amat ? 40 : 22, 100, amat ? 180 : 134, 112, 100)}`;
   }
-  const amat = banyak > 100;
-  return `<svg class="kobaran${amat ? ' amat' : ''}" viewBox="0 0 200 170" role="img" aria-label="Kobaran api, ${banyak} deteksi">
-    <ellipse class="pijar" cx="100" cy="120" rx="96" ry="52" fill="url(#pijar)"/><defs><radialGradient id="pijar"><stop offset="0" stop-color="#ff7a1a" stop-opacity=".65"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient></defs>
-    ${kobaran()}<ellipse cx="100" cy="162" rx="66" ry="6" fill="#1c0b0a"/>${percikan(amat ? 34 : 18, 100, amat ? 170 : 130, 100)}</svg>
-    <p class="redup">${amat ? 'Kobaran sangat besar: lebih dari 100 deteksi' : 'Kobaran besar: lebih dari 20 deteksi'}</p>`;
+  return `<div class="panggung"><svg viewBox="0 0 200 170" preserveAspectRatio="xMidYMax meet" role="img" aria-label="${teks}"><title>${teks}</title><defs><radialGradient id="pijar"><stop offset="0" stop-color="#ff7a1a" stop-opacity=".6"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient></defs>${isi}</svg></div>${n < 1 ? '<div class="ket">Tidak ada deteksi</div>' : ''}`;
 }
 function adeganApi(v){
   const h = v == null || Math.round(v) < 1 ? 0 : v < 5 ? 1 : Math.round(v) <= 20 ? 2 : 3;
   const langit = ['#3b4f6b','#5a2c24','#6e2a18','#86280f'][h];
-  const nyala = h === 3 ? `<g transform="translate(18 3) scale(.48)">${kobaran()}</g>${percikan(12, 60, 70, 46)}`
+  const nyala = h === 3 ? `<g transform="translate(18 3) scale(.48)">${kobaran()}</g>`
     : [[],[[50,50,1]],[[34,54,.9],[55,44,1.3],[82,55,.85]]][h].map((a,i) => api(a[0],a[1],a[2],i*.3)).join('');
-  const pohon = [6,24,96,108].map(x => `<path d="M${x} 80l6-20 6 20z" fill="${h ? '#2a0f0c' : '#2e6b45'}"/>`).join('');
+  const pohon = [6,24,96,108].map(x => `<path class="an-goyang" d="M${x} 80l6-20 6 20z" fill="${h ? '#2a0f0c' : '#2e6b45'}"/>`).join('');
   const teks = v == null ? 'tidak ada data' : h ? `${fmt(v,0)} titik panas` : 'tidak ada titik panas';
-  return `<svg class="adegan" viewBox="0 0 120 90" role="img" aria-label="${teks}"><title>${teks}</title><rect width="120" height="90" rx="12" fill="${langit}"/>${h ? '' : '<circle cx="92" cy="22" r="10" fill="#ffd24a"/>'}${pohon}<path d="M0 78h120v12H0z" fill="#1c0b0a"/>${nyala}</svg>`;
+  return `<svg class="adegan" viewBox="0 0 120 90" role="img" aria-label="${teks}"><title>${teks}</title><rect width="120" height="90" rx="12" fill="${langit}"/>${h ? '' : '<circle cx="92" cy="22" r="10" fill="#ffd24a"/>'}${pohon}<path d="M0 78h120v12H0z" fill="#1c0b0a"/>${nyala}${h ? bara(h*7, 60, h*30, 74, 56) : ''}</svg>`;
 }
 
 // ---------- kartu utama ----------
@@ -167,10 +178,10 @@ function kartuTitik(D){
   const kotak = (judul, isi, ket) => `<div class="kotak"><span>${judul}</span><b>${isi}</b><small>${ket}</small></div>`;
   kartu.innerHTML = `<div class="atas"><h2>${satu ? 'Titik panas' : 'Total titik panas'}${tandaRamalan(a)}</h2>
     <div class="besar">${fmt(a.nilai,0)}</div><div class="ket">deteksi, rata-rata antarsatelit</div>
-    ${satuanApi(a.nilai)}
-    <div class="dua-kotak">${satu
+    ${panggung(a.nilai)}
+    ${a.nilai < .5 && satu && !p ? '' : `<div class="dua-kotak">${satu
       ? (p ? kotak('Peluang ada titik panas', fmt(p.v*100,0) + '%', 'menurut model') : kotak('Kekuatan api (FRP)', daya == null ? '–' : fmt(daya) + ' MW', 'rata-rata per deteksi'))
-      : kotak('Rata-rata per hari', fmt(a.nilai/a.hari), `dari ${fmt(a.hari,0)} hari`) + kotak('Kekuatan api (FRP)', daya == null ? '–' : fmt(daya) + ' MW', 'rata-rata per deteksi')}</div>
+      : kotak('Rata-rata per hari', fmt(a.nilai/a.hari), `dari ${fmt(a.hari,0)} hari`) + kotak('Kekuatan api (FRP)', daya == null ? '–' : fmt(daya) + ' MW', 'rata-rata per deteksi')}</div>`}
     ${a.hari < hari ? `<div class="redup">Data tersedia ${fmt(a.hari,0)} dari ${fmt(hari,0)} hari.</div>` : ''}</div>
     ${satu ? '' : peringkat(deret, true) + peringkat(deret, false)}`;
 }
@@ -231,8 +242,7 @@ async function gambarPeta(meta, w, D){
   const dalam = pemeriksa(w.nama);
   const legenda = (catatan, adaTitik, tanpaYakin) => el('ket').innerHTML =
     `<span class="legenda"><b>Warna wilayah (deteksi per hari):</b>${INTENSITAS.map(i => `<span><i style="background:${i[0]}"></i>${i[1]}</span>`).join('')}</span>` +
-    (adaTitik ? `<span class="legenda"><b>Warna titik (keyakinan):</b>${(tanpaYakin ? ['?'] : ['l','n','h']).map(k => `<span><i class="bulat" style="background:${YAKIN[k][1]};border:2px solid ${YAKIN[k][2]}"></i>${YAKIN[k][0]}</span>`).join('')}</span>` : '') +
-    `<span class="catatan">${catatan}</span>`;
+    (adaTitik ? `<span class="legenda"><b>Warna titik (keyakinan):</b>${(tanpaYakin ? ['?'] : ['l','n','h']).map(k => `<span><i class="bulat" style="background:${YAKIN[k][1]};border:2px solid ${YAKIN[k][2]}"></i>${YAKIN[k][0]}</span>`).join('')}</span>` : '');
   if (dari > meta.akhir_titik || sampai < meta.awal_titik) return legenda('Tanggal ini tidak punya titik tercatat. Warna wilayah berasal dari ramalan jika tersedia, karena ramalan tidak memuat lokasi titik.', false);
   if (dari >= meta.awal_terkini){                       // 7 hari terakhir: tampilkan titik asli
     const d = await ambil('titik/terkini.json'); if (ini !== nomor) return;
@@ -282,13 +292,13 @@ function karakter(D){
   const persen = (v, total) => total ? fmt(v/total*100,0) + '%' : '–';
   const petak = (ikon, nama, v, total) => `<div class="kotak">${ikon}<span>${nama}</span><b>${total ? fmt(v,0) : '–'}</b><small>${persen(v,total)}</small></div>`;
   const tw = (waktu.d || 0) + (waktu.n || 0);
-  el('siang').innerHTML = `<div class="dua-kotak penuh">${petak('<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="9" fill="#ffd24a"/><path d="M22 3v7M22 34v7M3 22h7M34 22h7M9 9l5 5M30 30l5 5M9 35l5-5M30 14l5-5" stroke="#ffd24a" stroke-width="3" stroke-linecap="round"/></svg>', 'Siang', waktu.d || 0, tw)}${
-    petak('<svg viewBox="0 0 44 44" aria-hidden="true"><path d="M28 6a17 17 0 1 0 10 27A15 15 0 0 1 28 6z" fill="#c9b8ff"/></svg>', 'Malam', waktu.n || 0, tw)}</div>`;
+  el('siang').innerHTML = `<div class="dua-kotak penuh">${petak('<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="9" fill="#ffd24a"/><path class="an-putar" d="M22 3v7M22 34v7M3 22h7M34 22h7M9 9l5 5M30 30l5 5M9 35l5-5M30 14l5-5" stroke="#ffd24a" stroke-width="3" stroke-linecap="round"/></svg>', 'Siang', waktu.d || 0, tw)}${
+    petak('<svg viewBox="0 0 44 44" aria-hidden="true"><path class="an-apung" d="M28 6a17 17 0 1 0 10 27A15 15 0 0 1 28 6z" fill="#c9b8ff"/></svg>', 'Malam', waktu.n || 0, tw)}</div>`;
   const ty = (yakin.h || 0) + (yakin.n || 0) + (yakin.l || 0);
   el('yakin').innerHTML = ty ? `<div class="batang">${[['h','Tinggi','#ff2d2d'],['n','Sedang','#ff9d1e'],['l','Rendah','#ffe94a']].map(([k,nama,c]) =>
     `<div><span>${nama}</span><i><em style="width:${(yakin[k]||0)/ty*100}%;background:${c}"></em></i><b>${fmt(yakin[k]||0,0)}<small>${persen(yakin[k]||0,ty)}</small></b></div>`).join('')}</div>`
     : `<p class="redup kosong">${semua ? 'Kategori keyakinan tidak tersedia di data.' : 'Tidak ada deteksi pada pilihan ini.'}</p>`;
-  const sat = c => `<svg viewBox="0 0 44 44" aria-hidden="true"><g transform="rotate(-35 22 22)"><rect x="16" y="15" width="12" height="14" rx="2" fill="${c}"/><path d="M2 17h11v10H2zM31 17h11v10H31z" fill="#7fa8e0"/><path d="M13 22h3M28 22h3" stroke="${c}" stroke-width="2"/></g></svg>`;
+  const sat = c => `<svg viewBox="0 0 44 44" aria-hidden="true"><g class="an-apung"><g transform="rotate(-35 22 22)"><rect x="16" y="15" width="12" height="14" rx="2" fill="${c}"/><path d="M2 17h11v10H2zM31 17h11v10H31z" fill="#7fa8e0"/><path d="M13 22h3M28 22h3" stroke="${c}" stroke-width="2"/></g></g></svg>`;
   el('satelit').innerHTML = `<div class="dua-kotak penuh">${SATELIT.map(([s,nama,c],i) => petak(sat(c), nama, per[i], semua)).join('')}</div>`;
 }
 
