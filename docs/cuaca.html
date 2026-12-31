@@ -77,11 +77,10 @@ canvas.efek{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-
 .pilih-var svg{width:44px;height:36px}
 .pilih-var b{font-size:30px;line-height:1.1}
 .pilih-var b small{font-size:13px;font-weight:500;color:var(--redup);margin-left:4px}
-.jatuh{animation:jatuh linear infinite}
-@keyframes jatuh{from{transform:translateY(0);opacity:0}20%{opacity:1}to{transform:translateY(34px);opacity:.2}}
+.an-jarum{animation:an-putar 4s linear infinite;transform-box:view-box;transform-origin:22px 18px}
 .putar{animation:putar linear infinite;transform-box:view-box}
 @keyframes putar{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.jatuh,.putar{animation:none}}
+@media (prefers-reduced-motion:reduce){.putar{animation:none}}
 </style>
 </head>
 <body class="tema-cuaca">
@@ -92,8 +91,7 @@ canvas.efek{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-
 
 <div class="baris atasan">
   <section class="kartu utama" id="kartu-hujan"></section>
-  <section class="kartu kartu-peta"><h2 id="judul-peta">Peta curah hujan</h2><div id="peta" class="peta"></div>
-    <p class="redup">Makin rapat dan deras rintiknya, makin tinggi curah hujannya. Klik wilayah lain untuk memilihnya.</p></section>
+  <section class="kartu kartu-peta"><h2 id="judul-peta">Peta curah hujan</h2><div id="peta" class="peta"></div></section>
 </div>
 <section class="kartu blok" id="bagian-strip"><h2>Ramalan hujan 7 hari</h2><div class="deret" id="strip"></div></section>
 <div class="baris jalan" id="jalan">
@@ -119,8 +117,8 @@ const tandaRamalan = x => x && x.ramal ? ' <span class="tanda">ramalan</span>' :
 const kelasHujan = mm => mm == null ? null : mm < .5 ? [0,'Tidak hujan','Cocok untuk kegiatan di luar ruangan.'] : mm <= 20 ? [1,'Hujan ringan','Sediakan payung bila bepergian.']
   : mm <= 50 ? [2,'Hujan sedang','Bawa jas hujan dan hati-hati di jalan licin.'] : mm <= 100 ? [3,'Hujan lebat','Waspadai genangan, terutama di daerah rendah.']
   : mm <= 150 ? [4,'Hujan sangat lebat','Waspadai banjir dan longsor. Tunda perjalanan yang tidak mendesak.'] : [5,'Hujan ekstrem','Waspadai banjir besar dan longsor. Ikuti arahan petugas.'];
-const awanSvg = (x,y,k,w) => `<g transform="translate(${x} ${y}) scale(${k})" fill="${w}"><circle cx="14" cy="14" r="10"/><circle cx="27" cy="10" r="13"/><circle cx="40" cy="15" r="9"/><rect x="14" y="13" width="27" height="11" rx="5"/></g>`;
-const matahariSvg = (x,y,r,w='#ffd24a') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${w}"/><g stroke="${w}" stroke-width="${r*.22}" stroke-linecap="round">${
+const awanSvg = (x,y,k,w) => `<g transform="translate(${x} ${y}) scale(${k})" fill="${w}"><g class="an-geser"><circle cx="14" cy="14" r="10"/><circle cx="27" cy="10" r="13"/><circle cx="40" cy="15" r="9"/><rect x="14" y="13" width="27" height="11" rx="5"/></g></g>`;
+const matahariSvg = (x,y,r,w='#ffd24a') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${w}"/><g class="an-putar" stroke="${w}" stroke-width="${r*.22}" stroke-linecap="round">${
   Array.from({length:8}, (_,i) => { const a = i*Math.PI/4, c = Math.cos(a), s = Math.sin(a); return `<path d="M${x+c*r*1.4} ${y+s*r*1.4}L${x+c*r*1.85} ${y+s*r*1.85}"/>`; }).join('')}</g>`;
 
 // ---------- ilustrasi hujan: awan, rintik, dan (opsional) penakar hujan ----------
@@ -129,20 +127,22 @@ function adeganHujan(mm, penakar){
   const langit = ['#3f7fc4','#4a6b94','#3d5476','#2e3f5e','#263350','#1f2942'][h];
   const n = h ? batas(Math.round(4 + Math.sqrt(mm)*3), 5, 36) : 0;
   const lebar = penakar ? 78 : 104;
-  const rintik = Array.from({length:n}, (_,i) => { const x = 10 + (i*37 % lebar), y = 34 + (i*13 % 14);
-    return `<path class="jatuh" style="animation-duration:${(1.3 - h*.14).toFixed(2)}s;animation-delay:-${(i*.173 % 1.3).toFixed(2)}s" d="M${x} ${y}l-2 6" stroke="#9fd2ff" stroke-width="1.8" stroke-linecap="round"/>`; }).join('');
+  // tetes jatuh searah kemiringannya (3 ke bawah, 1 ke kiri) dengan kecepatan yang tidak seragam
+  const rintik = Array.from({length:n}, (_,i) => { const x = 24 + (i*37 % (lebar - 4)), y = 32 + (i*13 % 14);
+    return `<path class="an-hujan" style="--dx:-14px;--dy:42px;animation-duration:${(1.05 - h*.1 + (i%5)*.07).toFixed(2)}s;animation-delay:-${(i*.173 % 1.1).toFixed(2)}s" d="M${x} ${y}l-${h > 2 ? 3 : 2} ${h > 2 ? 9 : 6}" stroke="#a9dcff" stroke-width="${1.3 + (i%3)*.3}" stroke-linecap="round"/>`; }).join('')
+    + (h ? [16,38,60,82].slice(0, penakar ? 3 : 4).map((x,i) => `<ellipse class="an-cipratan" style="animation-delay:-${i*.29}s" cx="${x}" cy="${83 + i%2*3}" rx="5" ry="1.6" fill="none" stroke="#a9dcff" stroke-width="1"/>`).join('') : '');
   let alat = '';
   if (penakar){
     const skala = mm > 100 ? Math.ceil(mm/50)*50 : 100, t = mm > 0 ? Math.max(mm/skala*56, 2) : 0;
     alat = `<rect x="94" y="20" width="18" height="60" rx="4" fill="#ffffff1f" stroke="#dcecff" stroke-width="1.5"/>
-      <rect x="96" y="${78-t}" width="14" height="${t}" rx="2" fill="#4fb0ff"/>
+      <rect class="an-pijar" x="96" y="${78-t}" width="14" height="${t}" rx="2" fill="#4fb0ff"/>
       <path d="M94 36.5h5M94 50h8M94 64h5" stroke="#dcecff" stroke-width="1"/>
       <text x="103" y="15" text-anchor="middle" font-size="7" fill="#dcecff">${skala} mm</text>`;
   }
   const teks = k ? `${k[1]}, ${fmt(mm)} mm` : 'tidak ada data';
   return `<svg class="adegan" viewBox="0 0 120 90" role="img" aria-label="${teks}"><title>${teks}</title><rect width="120" height="90" rx="12" fill="${langit}"/>
     ${h === 0 ? matahariSvg(penakar ? 46 : 60, 36, 13) : awanSvg(penakar ? 8 : 20, 6, penakar ? 1.4 : 1.5, h > 2 ? '#8894ad' : '#cfe0f7') + awanSvg(penakar ? 44 : 56, 10, 1, h > 2 ? '#6f7c99' : '#aecbef')}
-    ${rintik}<path d="M0 82h120v8H0z" fill="#12233f"/>${alat}</svg>`;
+    <path d="M0 82h120v8H0z" fill="#12233f"/>${rintik}${alat}</svg>`;
 }
 
 // ---------- kartu curah hujan ----------
@@ -206,7 +206,8 @@ function rintikPeta(){
     if (butir.length){
       g.save(); g.clip(jalur, 'evenodd'); g.strokeStyle = '#eaf6ff'; g.lineWidth = 1.8; g.lineCap = 'round'; g.globalAlpha = .85; g.beginPath();
       for (const b of butir){
-        const y = kotak.y + (b.y*kotak.h + ms/1000*b.laju) % kotak.h, x = kotak.x + b.x*kotak.w;
+        const jatuh = (b.y*kotak.h + ms/1000*b.laju) % kotak.h, y = kotak.y + jatuh;
+        const lebar = kotak.w + kotak.h*.3, x = kotak.x + ((b.x*lebar - jatuh*.3) % lebar + lebar) % lebar;
         g.moveTo(x,y); g.lineTo(x - b.p*.3, y + b.p);
       }
       g.stroke(); g.restore();
@@ -252,7 +253,7 @@ async function gambarPeta(meta, ramalan, w){
 
 // ---------- suhu, angin, UV ----------
 const termometer = (v, warnaIsi) => { const t = v == null ? 0 : batas((v-10)/30, .05, 1)*52;
-  return `<svg viewBox="0 0 40 90" aria-hidden="true"><rect x="13" y="6" width="14" height="66" rx="7" fill="#ffffff14" stroke="#cfe0f7" stroke-width="2"/><circle cx="20" cy="73" r="13" fill="${warnaIsi}" stroke="#cfe0f7" stroke-width="2"/><rect x="16.5" y="${66-t}" width="7" height="${t+4}" rx="3.5" fill="${warnaIsi}"/><path d="M29 20h6M29 34h4M29 48h6" stroke="#cfe0f7" stroke-width="1.5"/></svg>`; };
+  return `<svg viewBox="0 0 40 90" aria-hidden="true"><rect x="13" y="6" width="14" height="66" rx="7" fill="#ffffff14" stroke="#cfe0f7" stroke-width="2"/><circle class="an-pijar" cx="20" cy="73" r="13" fill="${warnaIsi}" stroke="#cfe0f7" stroke-width="2"/><rect x="16.5" y="${66-t}" width="7" height="${t+4}" rx="3.5" fill="${warnaIsi}"/><path d="M29 20h6M29 34h4M29 48h6" stroke="#cfe0f7" stroke-width="1.5"/></svg>`; };
 const ubinBesar = (gambar, judul, x, v, sat, ket, kelas='') => `<div class="ubin-besar ${kelas}">${gambar}<div><div class="judul-ubin">${judul}${tandaRamalan(x)}</div><b>${fmt(v)}<small>${sat}</small></b>${ket ? `<div class="redup">${ket}</div>` : ''}</div></div>`;
 function suhuAnginUv(D){
   const satu = satuHari();
@@ -292,11 +293,11 @@ async function grafikSuhu(w, r){
 
 // ---------- variabel lain ----------
 const LAIN = [
-  ['temperature_2m_mean','Suhu rerata','°C','<rect x="17" y="3" width="10" height="23" rx="5" fill="none" stroke="#ffb27a" stroke-width="2.5"/><circle cx="22" cy="28" r="7" fill="#ffb27a"/>'],
-  ['wind_gusts_10m_max','Hembusan angin','km/jam','<g fill="none" stroke="#cfe0f7" stroke-width="3" stroke-linecap="round"><path d="M4 13h24c7 0 7-9 1-9M4 21h32c7 0 7 9 0 9M4 29h14"/></g>'],
-  ['precipitation_hours','Lama hujan','jam','<circle cx="22" cy="18" r="14" fill="none" stroke="#7cc4ff" stroke-width="3"/><path d="M22 10v8l6 4" fill="none" stroke="#7cc4ff" stroke-width="3" stroke-linecap="round"/>'],
+  ['temperature_2m_mean','Suhu rerata','°C','<rect x="17" y="3" width="10" height="23" rx="5" fill="none" stroke="#ffb27a" stroke-width="2.5"/><circle class="an-pijar" cx="22" cy="28" r="7" fill="#ffb27a"/>'],
+  ['wind_gusts_10m_max','Hembusan angin','km/jam','<g class="an-angin" fill="none" stroke="#cfe0f7" stroke-width="3" stroke-linecap="round"><path d="M4 13h24c7 0 7-9 1-9M4 21h32c7 0 7 9 0 9M4 29h14"/></g>'],
+  ['precipitation_hours','Lama hujan','jam','<circle cx="22" cy="18" r="14" fill="none" stroke="#7cc4ff" stroke-width="3"/><circle cx="22" cy="18" r="2" fill="#7cc4ff"/><path class="an-jarum" d="M22 18v-9" stroke="#7cc4ff" stroke-width="3" stroke-linecap="round"/>'],
   ['shortwave_radiation_sum','Radiasi matahari','MJ/m²',matahariSvg(22,18,8)],
-  ['et0_fao_evapotranspiration','Evapotranspirasi','mm','<path d="M13 14c6 8 9 11 9 15a9 9 0 0 1-18 0c0-4 3-7 9-15z" fill="#4fb0ff"/><g fill="none" stroke="#cfe0f7" stroke-width="2.5" stroke-linecap="round"><path d="M30 24c-4-5 4-8 0-14M39 24c-4-5 4-8 0-14"/></g>']
+  ['et0_fao_evapotranspiration','Evapotranspirasi','mm','<path d="M13 14c6 8 9 11 9 15a9 9 0 0 1-18 0c0-4 3-7 9-15z" fill="#4fb0ff"/><g class="an-apung" fill="none" stroke="#cfe0f7" stroke-width="2.5" stroke-linecap="round"><path d="M30 24c-4-5 4-8 0-14M39 24c-4-5 4-8 0-14"/></g>']
 ];
 let varDipilih = LAIN[0][0];
 function variabelLain(D, w, r){
