@@ -8,69 +8,339 @@
 <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="js/umum.js"></script>
+<script src="js/provinsi.js"></script>
+<style>
+.blok{margin-bottom:16px}
+.baris{display:grid;gap:16px;margin-bottom:16px;grid-template-columns:minmax(0,1fr)}
+.baris > .kartu{margin:0;min-width:0}
+@media (min-width:860px){
+  .baris.atasan{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr)}
+  .baris.jalan.dengan-donat{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+  .baris.polusi{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+}
+.utama{text-align:center;border-top:6px solid var(--aksen,#4fd8c6)}
+.atas{position:relative;flex:1;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;isolation:isolate}
+.utama{display:flex;flex-direction:column}
+.atas h2{margin:0}
+canvas.efek{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+.atas > *:not(canvas){text-shadow:0 2px 8px rgba(0,0,0,.75)}
+.besar{font-size:clamp(72px,8vw,116px);font-weight:800;line-height:1.05;color:var(--aksen)}
+.ket{font-size:18px;font-weight:600}
+.cap{display:inline-block;font-size:clamp(20px,1.7vw,28px);font-weight:800;padding:6px 24px;border-radius:999px;line-height:1.3;text-shadow:none}
+.saran{font-size:17px;line-height:1.5;max-width:520px;margin:4px 0}
+.atas .adegan{max-width:300px;margin:4px 0}
+.skala{width:100%;max-width:520px;margin:8px auto 0}
+.skala .pita{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:2px;height:10px}
+.skala .pita i{border-radius:3px}
+.skala .pita b{position:absolute;top:-4px;width:6px;height:18px;margin-left:-3px;border-radius:3px;background:#fff;box-shadow:0 0 0 2px #06252b}
+.skala .batas{display:grid;grid-template-columns:repeat(6,1fr);font-size:11px;color:var(--redup);text-align:right;margin-top:6px}
+.peringkat{text-align:left;margin-top:16px}
+.peringkat h3{font-size:14px;margin:0 0 6px;color:var(--redup)}
+.peringkat ol{list-style:none;margin:0;padding:0}
+.peringkat li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--garis)}
+.kartu-peta{display:flex;flex-direction:column}
+#peta{flex:1;min-height:480px;height:auto}
+.deret{display:grid;grid-template-columns:repeat(auto-fit,minmax(146px,1fr));gap:10px}
+.hari{text-align:center;border:1px solid var(--garis);border-radius:14px;padding:12px}
+.adegan{width:100%;height:auto;display:block;margin:8px 0 6px}
+.angka-ramal{font-size:40px;font-weight:800;line-height:1.1}
+.legenda{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;font-size:13px;margin-top:10px}
+.legenda i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.utama{border-top-color:#5ab0ff}
+.besar small{font-size:.28em;font-weight:600;color:var(--redup);margin-left:6px}
+.atas .adegan{max-width:280px}
+.cap{background:#2a6fd0;color:#fff}
+.skala .pita{grid-template-columns:repeat(5,1fr)}
+.skala .batas{grid-template-columns:repeat(5,1fr)}
+.skala .pita b{box-shadow:0 0 0 2px #0b1a33}
+.kartu-peta #peta{position:relative}
+.rintik{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:450}
+.label-peta.leaflet-tooltip{background:#0b1a33e0;color:#fff;border:1px solid #5ab0ff;font-weight:700;font-size:15px;box-shadow:none}
+.label-peta.leaflet-tooltip::before{display:none}
+.suhu{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.suhu .angka-suhu{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ubin-besar{display:flex;align-items:center;justify-content:center;gap:16px;border:1px solid var(--garis);border-radius:14px;padding:12px;min-width:0}
+.ubin-besar svg{width:64px;height:96px;flex:none}
+.ubin-besar b{display:block;font-size:44px;line-height:1.1}
+.ubin-besar b small{font-size:16px;color:var(--redup);margin-left:4px}
+.ubin-besar .judul-ubin{font-size:14px;font-weight:700}
+@media (min-width:860px){
+  .suhu{grid-template-columns:260px minmax(0,1fr)}
+  .suhu .angka-suhu{grid-template-columns:1fr;grid-auto-rows:1fr}
+}
+.ubin-lebar{margin-bottom:10px;min-height:124px}
+.ubin-lebar svg{width:90px;height:90px}
+.pilih-var{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:10px}
+.pilih-var button{display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:14px;padding:12px;background:transparent;color:var(--teks)}
+.pilih-var button:hover{color:var(--teks)}
+.pilih-var button[aria-pressed=true]{border-color:var(--utama);background:var(--utama-muda);box-shadow:0 0 0 1px var(--utama)}
+.pilih-var svg{width:44px;height:36px}
+.pilih-var b{font-size:30px;line-height:1.1}
+.pilih-var b small{font-size:13px;font-weight:500;color:var(--redup);margin-left:4px}
+.jatuh{animation:jatuh linear infinite}
+@keyframes jatuh{from{transform:translateY(0);opacity:0}20%{opacity:1}to{transform:translateY(34px);opacity:.2}}
+.putar{animation:putar linear infinite;transform-box:view-box}
+@keyframes putar{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.jatuh,.putar{animation:none}}
+</style>
 </head>
 <body class="tema-cuaca">
 <main>
 <div id="hero"></div>
 <div class="pilihan" id="filter"></div>
 <div id="status"></div>
-<div class="ubin" id="ubin"></div>
-<div class="dua">
-<section class="kartu"><h2>Rentang suhu harian</h2><div id="suhu" class="grafik"></div></section>
-<section class="kartu"><h2>Curah hujan</h2><div id="hujan" class="grafik"></div></section>
+
+<div class="baris atasan">
+  <section class="kartu utama" id="kartu-hujan"></section>
+  <section class="kartu kartu-peta"><h2 id="judul-peta">Peta curah hujan</h2><div id="peta" class="peta"></div>
+    <p class="redup">Makin rapat dan deras rintiknya, makin tinggi curah hujannya. Klik wilayah lain untuk memilihnya.</p></section>
 </div>
-<div class="tiga">
-<section class="kartu"><h2 id="judul-donat"></h2><div id="donat" class="grafik"></div></section>
-<section class="kartu" style="grid-column:span 2"><h2>Hujan bulanan dibanding normal, 12 bulan sampai akhir pilihan</h2><div id="bulan" class="grafik"></div></section>
+<section class="kartu blok" id="bagian-strip"><h2>Ramalan hujan 7 hari</h2><div class="deret" id="strip"></div></section>
+<div class="baris jalan" id="jalan">
+  <section class="kartu"><h2>Perjalanan curah hujan (mm)</h2><div id="perjalanan" class="grafik"></div></section>
+  <section class="kartu" id="bagian-donat"><h2>Hari hujan dan kering</h2><div id="donat" class="grafik" style="height:300px"></div></section>
 </div>
-<section class="kartu"><h2>Variabel lain</h2><div class="pilihan"><select id="var" aria-label="Variabel"></select></div><div id="ramal" class="grafik"></div></section>
-<details class="kartu"><summary id="judul"></summary><div class="gulir" id="tabel"></div></details>
+<section class="kartu blok"><h2>Kalender curah hujan, satu tahun sampai akhir pilihan</h2><div class="gulir"><div id="kalender" style="height:210px;min-width:900px"></div></div><div class="legenda" id="legenda"></div></section>
+
+<section class="kartu blok"><h2>Suhu udara</h2>
+  <div class="suhu"><div class="angka-suhu" id="angka-suhu"></div><div id="suhu" class="grafik"></div></div></section>
+<div class="baris polusi">
+  <section class="kartu"><h2>Angin maksimum</h2><div id="angka-angin"></div><div id="g-angin" class="grafik" style="height:260px"></div></section>
+  <section class="kartu"><h2>Indeks UV</h2><div id="angka-uv"></div><div id="g-uv" class="grafik" style="height:260px"></div></section>
+</div>
+<section class="kartu blok"><h2>Variabel lain</h2><div class="pilih-var" id="pilih-var"></div><div id="ramal" class="grafik" style="height:280px"></div></section>
 <script>
 const el = id => document.getElementById(id);
-el('hero').innerHTML = hero('Cuaca', 'Suhu, hujan, dan angin dari waktu ke waktu.');
-const COCOK = k => /^(temperature|precipitation|wind|shortwave|et0|weather|hari_hujan|peluang_hujan)/.test(k);
-mulai('cuaca.html', async ({w, r}) => {
-  const s = el('var');
-  if (!s.options.length) s.innerHTML = ['temperature_2m_mean','wind_speed_10m_max','wind_gusts_10m_max','precipitation_hours','shortwave_radiation_sum','et0_fao_evapotranspiration','peluang_hujan'].map(k => `<option value="${k}">${label(k)}</option>`).join('');
-  s.onchange = () => grafikRentang('ramal', w, r, s.value);
-  const D = await dataWilayah(w, r, rentang.dari, rentang.sampai);
-  const satu = satuHari();
-  const ubin = (judul, k, pilih, sat) => { const x = rangkum(D,k); return `<div class="kartu"><h2>${judul}</h2><div class="angka">${x ? fmt(x[pilih]) : '–'} <small>${sat}</small></div><div class="redup">${x ? ketNormal(x) : 'tidak ada data'}</div></div>`; };
-  el('ubin').innerHTML = ubin(satu ? 'Suhu maksimum' : 'Suhu tertinggi','temperature_2m_max', satu ? 'nilai' : 'tertinggi','°C') +
-    ubin(satu ? 'Suhu minimum' : 'Suhu terendah','temperature_2m_min', satu ? 'nilai' : 'terendah','°C') +
-    ubin(satu ? 'Curah hujan' : 'Total hujan','precipitation_sum','nilai','mm') + ubin('Angin maksimum','wind_speed_10m_max', satu ? 'nilai' : 'tertinggi','km/jam') +
-    ubin('Indeks UV','uv_index_max', satu ? 'nilai' : 'tertinggi','');
+el('hero').innerHTML = hero('Cuaca', 'Hujan, suhu, angin, dan sinar matahari dari waktu ke waktu.');
+const acak = (a,b) => a + Math.random()*(b-a), batas = (v,a,b) => Math.max(a, Math.min(b,v));
+const diam = matchMedia('(prefers-reduced-motion: reduce)');
+const tandaRamalan = x => x && x.ramal ? ' <span class="tanda">ramalan</span>' : '';
+// kategori hujan harian BMKG (mm per hari)
+const kelasHujan = mm => mm == null ? null : mm < .5 ? [0,'Tidak hujan','Cocok untuk kegiatan di luar ruangan.'] : mm <= 20 ? [1,'Hujan ringan','Sediakan payung bila bepergian.']
+  : mm <= 50 ? [2,'Hujan sedang','Bawa jas hujan dan hati-hati di jalan licin.'] : mm <= 100 ? [3,'Hujan lebat','Waspadai genangan, terutama di daerah rendah.']
+  : mm <= 150 ? [4,'Hujan sangat lebat','Waspadai banjir dan longsor. Tunda perjalanan yang tidak mendesak.'] : [5,'Hujan ekstrem','Waspadai banjir besar dan longsor. Ikuti arahan petugas.'];
+const awanSvg = (x,y,k,w) => `<g transform="translate(${x} ${y}) scale(${k})" fill="${w}"><circle cx="14" cy="14" r="10"/><circle cx="27" cy="10" r="13"/><circle cx="40" cy="15" r="9"/><rect x="14" y="13" width="27" height="11" rx="5"/></g>`;
+const matahariSvg = (x,y,r,w='#ffd24a') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${w}"/><g stroke="${w}" stroke-width="${r*.22}" stroke-linecap="round">${
+  Array.from({length:8}, (_,i) => { const a = i*Math.PI/4, c = Math.cos(a), s = Math.sin(a); return `<path d="M${x+c*r*1.4} ${y+s*r*1.4}L${x+c*r*1.85} ${y+s*r*1.85}"/>`; }).join('')}</g>`;
 
-  // grafik harian: rentang pendek diberi konteks 30 hari, rentang panjang diringkas per bulan
+// ---------- ilustrasi hujan: awan, rintik, dan (opsional) penakar hujan ----------
+function adeganHujan(mm, penakar){
+  const k = kelasHujan(mm), h = k?.[0] ?? 0;
+  const langit = ['#3f7fc4','#4a6b94','#3d5476','#2e3f5e','#263350','#1f2942'][h];
+  const n = h ? batas(Math.round(4 + Math.sqrt(mm)*3), 5, 36) : 0;
+  const lebar = penakar ? 78 : 104;
+  const rintik = Array.from({length:n}, (_,i) => { const x = 10 + (i*37 % lebar), y = 34 + (i*13 % 14);
+    return `<path class="jatuh" style="animation-duration:${(1.3 - h*.14).toFixed(2)}s;animation-delay:-${(i*.173 % 1.3).toFixed(2)}s" d="M${x} ${y}l-2 6" stroke="#9fd2ff" stroke-width="1.8" stroke-linecap="round"/>`; }).join('');
+  let alat = '';
+  if (penakar){
+    const skala = mm > 100 ? Math.ceil(mm/50)*50 : 100, t = mm > 0 ? Math.max(mm/skala*56, 2) : 0;
+    alat = `<rect x="94" y="20" width="18" height="60" rx="4" fill="#ffffff1f" stroke="#dcecff" stroke-width="1.5"/>
+      <rect x="96" y="${78-t}" width="14" height="${t}" rx="2" fill="#4fb0ff"/>
+      <path d="M94 36.5h5M94 50h8M94 64h5" stroke="#dcecff" stroke-width="1"/>
+      <text x="103" y="15" text-anchor="middle" font-size="7" fill="#dcecff">${skala} mm</text>`;
+  }
+  const teks = k ? `${k[1]}, ${fmt(mm)} mm` : 'tidak ada data';
+  return `<svg class="adegan" viewBox="0 0 120 90" role="img" aria-label="${teks}"><title>${teks}</title><rect width="120" height="90" rx="12" fill="${langit}"/>
+    ${h === 0 ? matahariSvg(penakar ? 46 : 60, 36, 13) : awanSvg(penakar ? 8 : 20, 6, penakar ? 1.4 : 1.5, h > 2 ? '#8894ad' : '#cfe0f7') + awanSvg(penakar ? 44 : 56, 10, 1, h > 2 ? '#6f7c99' : '#aecbef')}
+    ${rintik}<path d="M0 82h120v8H0z" fill="#12233f"/>${alat}</svg>`;
+}
+
+// ---------- kartu curah hujan ----------
+function peringkat(deret, tertinggi){
+  const n = x => Math.round(x.v*10)/10;
+  const urut = [...deret].sort((a,b) => (tertinggi ? n(b)-n(a) : n(a)-n(b)) || b.t.localeCompare(a.t));
+  const tiga = urut.slice(0,3), lain = urut.slice(3).filter(x => n(x) === n(tiga.at(-1))).length;
+  return `<div class="peringkat"><h3>${tertinggi ? '3 tertinggi' : '3 terendah'}</h3><ol>${tiga.map(x =>
+    `<li><span>${tgl(x.t)}${tandaRamalan(x)}</span><b style="color:#7cc4ff">${fmt(x.v)} mm</b></li>`).join('')}</ol>${
+    lain ? `<div class="redup">+${fmt(lain,0)} tanggal lain bernilai ${fmt(n(tiga.at(-1)))} mm</div>` : ''}</div>`;
+}
+function skalaHujan(mm){
+  const b = [0,.5,20,50,100,150], i = mm > 100 ? 4 : b.findIndex((x,j) => mm <= b[j+1]);
+  const pos = (i + batas((mm-b[i])/(b[i+1]-b[i]),0,1))/5*100;
+  return `<div class="skala" role="img" aria-label="Skala hujan harian: ${fmt(mm)} mm"><div class="pita">${['#6c7f9e','#a8d8ff','#63b3ff','#2f7de0','#1c4fb0'].map(c => `<i style="background:${c}"></i>`).join('')}<b style="left:${pos}%"></b></div><div class="batas">${b.slice(1).map(x => `<span>${fmt(x)}</span>`).join('')}</div></div>`;
+}
+function kartuHujan(D){
+  const a = rangkum(D,'precipitation_sum'), kartu = el('kartu-hujan');
+  if (!a){ kartu.innerHTML = '<h2>Curah hujan</h2><div class="besar">–</div><p class="redup">Data tidak tersedia.</p>'; return; }
+  const satu = satuHari(), hari = selisih(rentang.dari, rentang.sampai) + 1, deret = D.deret('precipitation_sum');
+  const k = kelasHujan(a.nilai), basah = deret.filter(x => x.v >= 1).length;
+  const p = satu && a.ramal ? D.nilai('peluang_hujan', rentang.dari) : null;
+  kartu.innerHTML = `<div class="atas"><h2>${satu ? 'Curah hujan' : 'Total curah hujan'}${tandaRamalan(a)}</h2>
+    <div class="besar" style="color:#7cc4ff">${fmt(a.nilai)}<small>mm</small></div>
+    ${satu ? `<div class="cap">${k[1]}</div>${p ? `<div class="ket">Peluang hujan ${fmt(p.v*100,0)}%</div>` : ''}${adeganHujan(a.nilai, true)}<p class="saran">${k[2]}</p>${skalaHujan(a.nilai)}`
+      : `<div class="ket">${fmt(basah,0)} hari hujan dari ${fmt(a.hari,0)} hari</div>${adeganHujan(a.nilai/a.hari, true)}
+        <p class="saran">Rata-rata ${fmt(a.nilai/a.hari)} mm per hari</p>`}
+    ${a.hari < hari ? `<div class="redup">Data tersedia ${fmt(a.hari,0)} dari ${fmt(hari,0)} hari.</div>` : ''}</div>
+    ${satu ? '' : peringkat(deret, true) + peringkat(deret, false)}`;
+}
+function strip(D){
+  el('bagian-strip').hidden = !rentang.bawaan;
+  if (!rentang.bawaan) return;
+  el('strip').innerHTML = D.hari.slice(1).map(t => { const v = D.nilai('precipitation_sum',t)?.v, p = D.nilai('peluang_hujan',t)?.v;
+    return `<div class="hari"><b>${tgl(t).replace(/ \d{4}$/,'')}</b>${adeganHujan(v)}<div class="angka-ramal" style="color:#7cc4ff">${fmt(v)}<small class="redup"> mm</small></div><div class="redup">${p == null ? '' : `peluang ${fmt(p*100,0)}%`}</div></div>`; }).join('');
+}
+
+// ---------- peta: wilayah terpilih dengan rintik sesuai intensitas ----------
+let peta, lapis, kanvas, bingkai, hujanPeta = {mm:null, lapisan:null};
+function rintikPeta(){
+  cancelAnimationFrame(bingkai);
+  const {mm, lapisan} = hujanPeta, g = kanvas.getContext('2d');
+  let jalur, kotak, butir = [];
+  const susun = () => {
+    const w = kanvas.clientWidth, h = kanvas.clientHeight, dpr = devicePixelRatio || 1;
+    kanvas.width = Math.round(w*dpr); kanvas.height = Math.round(h*dpr); g.setTransform(dpr,0,0,dpr,0,0);
+    jalur = new Path2D(); const titik = [];
+    const jelajah = a => { if (!a.length) return; if (a[0].lat === undefined) return a.forEach(jelajah);
+      a.forEach((ll,i) => { const q = peta.latLngToContainerPoint(ll); titik.push(q); i ? jalur.lineTo(q.x,q.y) : jalur.moveTo(q.x,q.y); }); jalur.closePath(); };
+    lapisan.forEach(l => jelajah(l.getLatLngs()));
+    const xs = titik.map(q => q.x), ys = titik.map(q => q.y);
+    kotak = {x:Math.max(0,Math.min(...xs)), y:Math.max(0,Math.min(...ys))};
+    kotak.w = Math.min(w,Math.max(...xs)) - kotak.x; kotak.h = Math.min(h,Math.max(...ys)) - kotak.y;
+    // jumlah butir mengikuti mm per hari dan luas yang tampak
+    const n = mm == null || mm < .5 || kotak.w <= 0 ? 0 : Math.round(batas(Math.sqrt(mm)*28, 20, 320) * batas(kotak.w*kotak.h/150000, .35, 1.5));
+    butir = Array.from({length:n}, () => ({x:Math.random(), y:Math.random(), laju:acak(.8,1.2)*(150 + Math.min(mm,100)*3), p:acak(8,12) + Math.min(mm,100)/10}));
+  };
+  const gambar = ms => {
+    const w = kanvas.clientWidth, h = kanvas.clientHeight;
+    g.clearRect(0,0,w,h);
+    if (butir.length){
+      g.save(); g.clip(jalur, 'evenodd'); g.strokeStyle = '#eaf6ff'; g.lineWidth = 1.8; g.lineCap = 'round'; g.globalAlpha = .85; g.beginPath();
+      for (const b of butir){
+        const y = kotak.y + (b.y*kotak.h + ms/1000*b.laju) % kotak.h, x = kotak.x + b.x*kotak.w;
+        g.moveTo(x,y); g.lineTo(x - b.p*.3, y + b.p);
+      }
+      g.stroke(); g.restore();
+    }
+    if (!diam.matches) bingkai = requestAnimationFrame(gambar);
+  };
+  const ulang = () => { cancelAnimationFrame(bingkai); susun(); bingkai = requestAnimationFrame(gambar); };
+  peta.off('move zoom resize').on('move zoom resize', ulang);
+  ulang();
+}
+async function gambarPeta(meta, ramalan, w){
+  const {dari, sampai} = rentang;
+  el('judul-peta').textContent = `${satuHari() ? 'Curah hujan' : 'Total curah hujan'} ${w.nama}, ${satuHari() ? tgl(dari) : 'rentang terpilih'}`;
+  const tahun = (await Promise.all(tahunAntara(dari,sampai).map(t => ambil(`ringkasan/${t}.json`, true)))).filter(Boolean);
+  const total = {}, rata = {};
+  for (const x of meta.wilayah){
+    const nilai = new Map();
+    for (const d of tahun) d.tanggal.forEach((t,i) => { const v = d.wilayah[x.nama]?.precipitation_sum[i]; if (v != null && t >= dari && t <= sampai) nilai.set(t,v); });
+    const rr = ramalan[x.nama]?.precipitation_sum;
+    rr?.tanggal.forEach((t,i) => { if (!nilai.has(t) && t > rr.data_sampai && t >= dari && t <= sampai && t <= BATAS && rr.harian[i] != null) nilai.set(t, rr.harian[i]); });
+    if (nilai.size){ total[x.nama] = jumlahkan([...nilai.values()]); rata[x.nama] = rerata([...nilai.values()]); }
+  }
+  if (!peta){
+    peta = petaDasar('peta');
+    kanvas = document.createElement('canvas'); kanvas.className = 'rintik'; kanvas.setAttribute('aria-hidden','true'); el('peta').appendChild(kanvas);
+  }
+  lapis?.remove();
+  const dipilih = f => f.properties.wilayah === w.nama;
+  lapis = L.geoJSON(PROVINSI, {
+    attribution:'Batas: <a href="https://github.com/ans-4175/peta-indonesia-geojson">peta-indonesia-geojson</a> (MIT)',
+    style: f => dipilih(f) ? {color:'#fff', weight:2, fillColor: total[w.nama] == null ? '#999' : '#2a6fd0', fillOpacity:.6}
+                           : {color:'#6f8fc0', weight:.7, fillColor:'#000', fillOpacity:0},
+    onEachFeature: (f,l) => { const n = f.properties.wilayah, v = total[n];
+      l.bindTooltip(`${n}: ${v == null ? 'tidak ada data' : fmt(v) + ' mm'}`, {sticky:true})
+       .on('click', () => { const s = el('wilayah'); if (![...s.options].some(o => o.value === n)) return; s.value = n; s.onchange(); }); }
+  }).addTo(peta);
+  const terpilih = lapis.getLayers().filter(l => dipilih(l.feature));
+  const bidang = L.featureGroup(terpilih).getBounds();
+  if (bidang.isValid()){ peta.invalidateSize(); peta.fitBounds(bidang, {padding:[24,24], animate:false}); }
+  hujanPeta = {mm: rata[w.nama] ?? null, lapisan:terpilih};
+  rintikPeta();
+}
+
+// ---------- suhu, angin, UV ----------
+const termometer = (v, warnaIsi) => { const t = v == null ? 0 : batas((v-10)/30, .05, 1)*52;
+  return `<svg viewBox="0 0 40 90" aria-hidden="true"><rect x="13" y="6" width="14" height="66" rx="7" fill="#ffffff14" stroke="#cfe0f7" stroke-width="2"/><circle cx="20" cy="73" r="13" fill="${warnaIsi}" stroke="#cfe0f7" stroke-width="2"/><rect x="16.5" y="${66-t}" width="7" height="${t+4}" rx="3.5" fill="${warnaIsi}"/><path d="M29 20h6M29 34h4M29 48h6" stroke="#cfe0f7" stroke-width="1.5"/></svg>`; };
+const ubinBesar = (gambar, judul, x, v, sat, ket, kelas='') => `<div class="ubin-besar ${kelas}">${gambar}<div><div class="judul-ubin">${judul}${tandaRamalan(x)}</div><b>${fmt(v)}<small>${sat}</small></b>${ket ? `<div class="redup">${ket}</div>` : ''}</div></div>`;
+function suhuAnginUv(D){
+  const satu = satuHari();
+  const mx = rangkum(D,'temperature_2m_max'), mn = rangkum(D,'temperature_2m_min');
+  const vmx = mx && (satu ? mx.nilai : mx.tertinggi), vmn = mn && (satu ? mn.nilai : mn.terendah);
+  el('angka-suhu').innerHTML = ubinBesar(termometer(vmx,'#ff7a45'), satu ? 'Maksimum' : 'Tertinggi', mx, vmx, '°C', '') +
+    ubinBesar(termometer(vmn,'#4fb0ff'), satu ? 'Minimum' : 'Terendah', mn, vmn, '°C', '');
+
+  const an = rangkum(D,'wind_speed_10m_max'), va = an && (satu ? an.nilai : an.tertinggi);
+  const bilah = [0,120,240].map(s => `<path d="M45 40C40 28 42 14 45 6c5 9 6 22 0 34z" fill="#dcecff" transform="rotate(${s} 45 40)"/>`).join('');
+  const kincir = `<svg viewBox="0 0 90 90" aria-hidden="true"><path d="M43 40l-4 48h12l-4-48z" fill="#7f9cc9"/><g ${va ? `class="putar" style="transform-origin:45px 40px;animation-duration:${batas(40/va,.6,8).toFixed(2)}s"` : ''}>${bilah}</g><circle cx="45" cy="40" r="5" fill="#5ab0ff"/></svg>`;
+  const ketAngin = va == null ? '' : va < 12 ? 'Angin pelan' : va < 29 ? 'Angin sepoi sampai sedang' : va < 50 ? 'Angin kencang' : 'Angin sangat kencang';
+  el('angka-angin').innerHTML = ubinBesar(kincir, satu ? 'Kecepatan' : 'Tertinggi', an, va, 'km/jam', ketAngin, 'ubin-lebar');
+
+  const uv = rangkum(D,'uv_index_max'), vu = uv && (satu ? uv.nilai : uv.tertinggi);
+  const u = vu == null ? ['#999','',''] : vu < 3 ? ['#5fd35f','Rendah','aman di luar ruangan'] : vu < 6 ? ['#ffe14a','Sedang','pakai tabir surya'] : vu < 8 ? ['#ff9a2e','Tinggi','kurangi terik siang'] : vu < 11 ? ['#ff5340','Sangat tinggi','hindari terik siang'] : ['#c77dd1','Ekstrem','hindari terik siang'];
+  el('angka-uv').innerHTML = ubinBesar(`<svg viewBox="0 0 90 90" aria-hidden="true">${matahariSvg(45,45,21,u[0])}</svg>`, satu ? 'Indeks' : 'Tertinggi', uv, vu, '', u[1] ? `<span style="color:${u[0]};font-weight:700">${u[1]}</span>, ${u[2]}` : '', 'ubin-lebar');
+}
+async function grafikSuhu(w, r){
   let dari = selisih(rentang.dari, rentang.sampai) < 13 ? tambahHari(rentang.sampai,-29) : rentang.dari, sampai = rentang.bawaan ? BATAS : rentang.sampai;
   if (dari < AWAL) dari = AWAL;
-  const G = await dataWilayah(w, r, dari, sampai), bulanan = selisih(dari,sampai) > 730;
-  const deret = k => {
-    if (!bulanan) return G.hari.map(t => G.nilai(k,t)?.v ?? null);
-    return x.map(b => { const v = G.deret(k).filter(d => d.t.startsWith(b)).map(d => d.v); return v.length ? (TOTAL(k) ? jumlahkan(v) : rerata(v)) : null; });
-  };
-  const x = bulanan ? [...new Set(G.hari.map(t => t.slice(0,7)))] : G.hari;
-  const garis = (name, k, c) => ({name, type:'line', smooth:.25, showSymbol:false, lineStyle:{width:2}, itemStyle:{color:c}, areaStyle:{color:luntur(c,'44')}, data:deret(k)});
-  const ramalMulai = rentang.bawaan && !bulanan ? {silent:true, itemStyle:{color:'#ffffff14'}, label:{color:warna('redup')}, data:[[{xAxis:tambahHari(TERKINI,1), name:'ramalan'},{xAxis:sampai}]]} : undefined;
-  grafik('suhu', {legend:{top:0,right:0,textStyle:{color:warna('redup')}}, xAxis:sumbuX(x), yAxis:{...sumbuY('°C'), scale:true}, dataZoom:zum(),
-    series:[{...garis('Maksimum','temperature_2m_max',warna('seri2')), markArea:ramalMulai}, garis('Minimum','temperature_2m_min',warna('seri1'))]});
-  grafik('hujan', {xAxis:sumbuX(x), yAxis:sumbuY(bulanan ? 'mm per bulan' : 'mm'), dataZoom:zum(),
-    series:[{name:'Curah hujan', type:'bar', data:deret('precipitation_sum'), markArea:ramalMulai, itemStyle:{borderRadius:[4,4,0,0], color:new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'#7cc4ff'},{offset:1,color:'#2a6fd0'}])}}]});
+  const D = await dataWilayah(w, r, dari, sampai), bulanan = selisih(dari,sampai) > 730;
+  let x = D.hari; const seri = [];
+  for (const [nama,k,c] of [['Maksimum','temperature_2m_max','#ff7a45'],['Minimum','temperature_2m_min','#4fb0ff']]){
+    const gaya = {type:'line', name:nama, showSymbol:false, smooth:.25, itemStyle:{color:c}, lineStyle:{width:2, color:c}};
+    if (bulanan){
+      const g = new Map(); for (const d of D.deret(k)){ const b = d.t.slice(0,7); if (!g.has(b)) g.set(b,[]); g.get(b).push(d.v); }
+      x = [...g.keys()]; seri.push({...gaya, data:[...g.values()].map(rerata)});
+    } else {
+      const d = D.hari.map(t => D.nilai(k,t));
+      seri.push({...gaya, areaStyle:{color:luntur(c,'33')}, data:d.map(y => y && !y.ramal ? y.v : null)});
+      if (d.some(y => y?.ramal)) seri.push({...gaya, showSymbol:true, symbolSize:5, lineStyle:{width:2, type:'dashed', color:c}, data:d.map(y => y && y.ramal ? y.v : null)});
+    }
+  }
+  grafik('suhu', {legend:{top:0, right:0, data:['Maksimum','Minimum'], textStyle:{color:warna('redup')}}, xAxis:sumbuX(x), yAxis:{...sumbuY('°C'), scale:true}, series:seri, dataZoom:zum()});
+}
 
-  let awalD = satu ? tambahHari(rentang.dari,-29) : rentang.dari; if (awalD < AWAL) awalD = AWAL;
-  const hh = rangkum(await dataWilayah(w, r, awalD, rentang.sampai), 'hari_hujan', awalD);
-  el('judul-donat').textContent = satu ? 'Hari hujan, 30 hari terakhir' : 'Hari hujan dan kering';
-  donat('donat', hh ? [{name:'Hujan', color:'#3987e5', value:Math.round(hh.nilai*10)/10}, {name:'Kering', color:'#c9a24a', value:Math.round((hh.hari-hh.nilai)*10)/10}] : [], hh ? hh.hari + ' hari' : '');
+// ---------- variabel lain ----------
+const LAIN = [
+  ['temperature_2m_mean','Suhu rerata','°C','<rect x="17" y="3" width="10" height="23" rx="5" fill="none" stroke="#ffb27a" stroke-width="2.5"/><circle cx="22" cy="28" r="7" fill="#ffb27a"/>'],
+  ['wind_gusts_10m_max','Hembusan angin','km/jam','<g fill="none" stroke="#cfe0f7" stroke-width="3" stroke-linecap="round"><path d="M4 13h24c7 0 7-9 1-9M4 21h32c7 0 7 9 0 9M4 29h14"/></g>'],
+  ['precipitation_hours','Lama hujan','jam','<circle cx="22" cy="18" r="14" fill="none" stroke="#7cc4ff" stroke-width="3"/><path d="M22 10v8l6 4" fill="none" stroke="#7cc4ff" stroke-width="3" stroke-linecap="round"/>'],
+  ['shortwave_radiation_sum','Radiasi matahari','MJ/m²',matahariSvg(22,18,8)],
+  ['et0_fao_evapotranspiration','Evapotranspirasi','mm','<path d="M13 14c6 8 9 11 9 15a9 9 0 0 1-18 0c0-4 3-7 9-15z" fill="#4fb0ff"/><g fill="none" stroke="#cfe0f7" stroke-width="2.5" stroke-linecap="round"><path d="M30 24c-4-5 4-8 0-14M39 24c-4-5 4-8 0-14"/></g>']
+];
+let varDipilih = LAIN[0][0];
+function variabelLain(D, w, r){
+  el('pilih-var').innerHTML = LAIN.map(([k,nama,sat,ikon]) => { const x = rangkum(D,k);
+    return `<button type="button" data-k="${k}" aria-pressed="${k === varDipilih}"><svg viewBox="0 0 44 36" aria-hidden="true">${ikon}</svg><span>${nama}${satuHari() ? '' : x?.total ? ' (total)' : ' (rerata)'}</span><b>${x ? fmt(x.nilai) : '–'}<small>${sat}</small></b></button>`; }).join('');
+  el('pilih-var').querySelectorAll('button').forEach(b => b.onclick = () => {
+    varDipilih = b.dataset.k;
+    el('pilih-var').querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b));
+    grafikRentang('ramal', w, r, varDipilih);
+  });
+  return grafikRentang('ramal', w, r, varDipilih);
+}
 
-  const akhir = rentang.sampai; let awal = tambahHari(akhir,-364).slice(0,7) + '-01'; if (awal < AWAL) awal = AWAL;
-  const B = await dataWilayah(w, r, awal, akhir), bln = [...new Set(B.hari.map(t => t.slice(0,7)))];
-  const per = f => bln.map(b => { const v = B.deret('precipitation_sum').filter(d => d.t.startsWith(b)); return v.length ? Math.round(jumlahkan(v.map(f))*10)/10 : null; });
-  grafik('bulan', {legend:{top:0,right:0,textStyle:{color:warna('redup')}}, grid:{left:8,right:16,top:36,bottom:8,containLabel:true}, xAxis:sumbuX(bln), yAxis:sumbuY('mm'),
-    series:[{name:'Tercatat', type:'bar', itemStyle:{color:'#3987e5', borderRadius:[4,4,0,0]}, data:per(d => d.v)},
-      {name:'Normal', type:'line', symbol:'circle', symbolSize:8, itemStyle:{color:'#d95926'}, data:per(d => B.normal('precipitation_sum', d.t) ?? 0)}]});
-  await s.onchange();
-  el('judul').textContent = 'Semua variabel cuaca, ' + namaRentang();
-  el('tabel').innerHTML = tabelRentang(D, COCOK);
+mulai('cuaca.html', async ({meta, ramalan, w, r}) => {
+  const D = await dataWilayah(w, r, rentang.dari, rentang.bawaan ? BATAS : rentang.sampai);
+  // pada mode terkini D memuat hari ramalan, kartu hanya memakai tanggal pilihan
+  const P = {...D, deret: k => D.deret(k).filter(x => x.t <= rentang.sampai)};
+  kartuHujan(P); strip(D); suhuAnginUv(P);
+
+  const donatTampil = !satuHari();
+  el('bagian-donat').hidden = !donatTampil;
+  el('jalan').classList.toggle('dengan-donat', donatTampil);
+  if (donatTampil){
+    const hh = rangkum(P, 'hari_hujan');
+    donat('donat', hh ? [{name:'Hujan', color:'#3987e5', value:Math.round(hh.nilai)}, {name:'Kering', color:'#c9a24a', value:Math.round(hh.hari-hh.nilai)}] : [], hh ? hh.hari + ' hari' : '');
+  }
+  await gambarPeta(meta, ramalan, w);
+  await grafikRentang('perjalanan', w, r, 'precipitation_sum');
+  await grafikSuhu(w, r);
+  await grafikRentang('g-angin', w, r, 'wind_speed_10m_max');
+  await grafikRentang('g-uv', w, r, 'uv_index_max');
+  await variabelLain(P, w, r);
+
+  const akhir = rentang.sampai; let awal = tambahHari(akhir,-364); if (awal < AWAL) awal = AWAL;
+  const K = await dataWilayah(w, r, awal, akhir);
+  const tingkat = [['#2b4470','Tidak hujan (< 0,5)',{lt:.5}],['#a8d8ff','0,5–5 mm',{gte:.5,lt:5}],['#7cc4ff','5–10 mm',{gte:5,lt:10}],['#4a9cf5','10–20 mm',{gte:10,lte:20}],['#2f6fd8','20–50 mm',{gt:20,lte:50}],['#c9e6ff','> 50 mm',{gt:50}]];
+  tingkat[5][0] = '#b78cff';
+  grafik('kalender', {tooltip:{trigger:'item', formatter:p => `${tgl(p.value[0])}: ${fmt(p.value[1])} mm`},
+    visualMap:{show:false, type:'piecewise', pieces:tingkat.map(t => ({...t[2], color:t[0]}))},
+    calendar:{range:[awal,akhir], top:28, left:40, right:10, cellSize:['auto',22], splitLine:{lineStyle:{color:warna('utama'), opacity:.35}},
+      itemStyle:{color:'transparent', borderColor:warna('kartu'), borderWidth:3}, dayLabel:{color:warna('redup'), nameMap:['M','S','S','R','K','J','S']},
+      monthLabel:{color:warna('redup'), nameMap:['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des']}, yearLabel:{show:false}},
+    series:[{type:'heatmap', coordinateSystem:'calendar', data:K.deret('precipitation_sum').map(x => [x.t, Math.round(x.v*10)/10])}]});
+  el('legenda').innerHTML = tingkat.map(t => `<span><i style="background:${t[0]}"></i>${t[1]}</span>`).join('');
 });
 </script>
 </main>
