@@ -22,7 +22,6 @@
 .atas{position:relative;flex:1;min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;isolation:isolate}
 .utama{display:flex;flex-direction:column}
 .atas h2{margin:0}
-canvas.efek{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 .atas > *:not(canvas){text-shadow:0 2px 8px rgba(0,0,0,.75)}
 .besar{font-size:clamp(72px,8vw,116px);font-weight:800;line-height:1.05;color:var(--aksen)}
 .ket{font-size:18px;font-weight:600}
@@ -96,10 +95,10 @@ button.ubin[aria-pressed=true]{border-color:var(--utama);background:var(--utama-
 <script>
 const el = id => document.getElementById(id);
 el('hero').innerHTML = hero('Kualitas Udara', 'Seberapa bersih udara yang kita hirup, hari ini dan beberapa hari ke depan.');
-const warnaAqi = v => { const c = kategori(Math.round(v))[2]; return ({'#8F3F97':'#c77dd1', '#7E0023':'#e0567a'})[c] || c; };
 const tandaRamalan = x => x && x.ramal ? ' <span class="tanda">ramalan</span>' : '';
 const acak = (a,b) => a + Math.random()*(b-a), batas = (v,a,b) => Math.max(a, Math.min(b,v));
 let peta, lapis;
+const diam = matchMedia('(prefers-reduced-motion: reduce)');
 
 // pita enam kategori (lebar sama) dengan penanda pada nilai
 const BATAS_AQI = [0,50,100,150,200,300,500];
@@ -108,35 +107,6 @@ function skala(v, angka){
   const posisi = (i + batas((v - BATAS_AQI[i]) / (BATAS_AQI[i+1] - BATAS_AQI[i]), 0, 1)) / 6 * 100;
   return `<div class="skala" role="img" aria-label="Skala AQI: ${Math.round(v)}, ${kategori(Math.round(v))[1]}"><div class="pita">${KATEGORI.map(k => `<i style="background:${k[2]}"></i>`).join('')}<b style="left:${posisi}%"></b></div>${
     angka ? `<div class="batas">${BATAS_AQI.slice(1).map(x => `<span>${x}</span>`).join('')}</div>` : ''}</div>`;
-}
-
-// ---------- animasi partikel ----------
-let bingkai;
-const awan = new Map();   // kanvas -> daftar butir
-const diam = matchMedia('(prefers-reduced-motion: reduce)');
-// kelompok: [{jumlah, warna, rMin, rMax, cincin}]
-function isiAwan(kanvas, kelompok){
-  awan.set(kanvas, kelompok.flatMap(k => Array.from({length:k.jumlah}, () => ({x:Math.random(), y:Math.random(), r:acak(k.rMin,k.rMax), f:acak(0,6.28), laju:acak(6,22), warna:k.warna, cincin:k.cincin}))));
-}
-function animasi(){
-  cancelAnimationFrame(bingkai);
-  for (const c of awan.keys()) if (!c.isConnected) awan.delete(c);
-  const gambar = ms => {
-    const t = ms/1000, dpr = devicePixelRatio || 1;
-    for (const [c, butir] of awan){
-      const w = c.clientWidth, h = c.clientHeight; if (!w) continue;
-      if (c.width !== Math.round(w*dpr) || c.height !== Math.round(h*dpr)){ c.width = Math.round(w*dpr); c.height = Math.round(h*dpr); }
-      const g = c.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
-      for (const b of butir){
-        const x = (b.x*w + t*b.laju + Math.sin(t*.7 + b.f)*9) % w, y = ((b.y*h + Math.sin(t*.5 + b.f*2)*14 - t*2) % h + h) % h;
-        g.globalAlpha = .65; g.fillStyle = g.strokeStyle = b.warna; g.lineWidth = 1.3;
-        g.beginPath(); g.arc(x, y, b.r, 0, 6.29); b.cincin ? g.stroke() : g.fill();
-      }
-      hembusan(g, w, h, t);
-    }
-    if (!diam.matches) bingkai = requestAnimationFrame(gambar);
-  };
-  bingkai = requestAnimationFrame(gambar);
 }
 
 // ---------- kartu AQI ----------
@@ -155,37 +125,23 @@ function kartuAqi(D){
   const nama = D.polutan(rentang.dari) ?? '–';
   const hari = selisih(rentang.dari, rentang.sampai) + 1;
   kartu.style.setProperty('--aksen', warnaAqi(a.nilai));
-  kartu.innerHTML = `<div class="atas"><canvas class="efek" aria-hidden="true"></canvas>
+  kartu.innerHTML = `<div class="atas">
     <h2>${satu ? 'AQI' : 'AQI rata-rata'}${tandaRamalan(a)}</h2>
     <div class="besar" title="${kategori(Math.round(a.nilai))[1]}">${fmt(a.nilai,0)}</div>
     <div class="cap" style="background:${kategori(Math.round(a.nilai))[2]};color:${kategori(Math.round(a.nilai))[3]}">${kategori(Math.round(a.nilai))[1]}</div>
     ${satu ? `<div class="ket">Polutan utama: ${nama}</div>` : ''}
-    ${adegan(a.nilai)}
+    ${adeganUdara(a.nilai)}
     ${satu ? `<p class="saran">${kategori(Math.round(a.nilai))[4]}</p>` : ''}
     ${skala(a.nilai, true)}
     ${a.hari < hari ? `<div class="redup">Data tersedia ${fmt(a.hari,0)} dari ${fmt(hari,0)} hari.</div>` : ''}</div>
     ${satu ? '' : peringkat(D, deret, true) + peringkat(D, deret, false)}`;
-  isiAwan(kartu.querySelector('canvas'), [{jumlah:batas(Math.round(a.nilai*.9),12,280), warna:warnaAqi(a.nilai), rMin:1, rMax:3}]);
 }
 
-// ---------- ilustrasi ramalan: kota, kabut, dan orang (bermasker bila AQI di atas 100) ----------
-function adegan(v){
-  const i = v == null ? 0 : KATEGORI.indexOf(kategori(Math.round(v))), w = v == null ? '#999' : warnaAqi(v);
-  const langit = ['#4d9fe0','#5b93bd','#7d8894','#80737a','#6e5d77','#57434f'][i];
-  const gedung = [[6,44,16],[25,34,14],[42,50,18],[86,40,15],[104,52,12]].map(([x,y,l]) => `<rect x="${x}" y="${y}" width="${l}" height="${82-y}" fill="#1d3b47"/><path d="M${x+4} ${y+6}h3M${x+l-7} ${y+6}h3M${x+4} ${y+14}h3M${x+l-7} ${y+14}h3" stroke="#ffe08a" stroke-width="3"/>`).join('');
-  const kabut = i === 0 ? '' : `<g class="an-geser" fill="${w}" opacity="${Math.min(.22 + i*.09, .65)}"><rect x="4" y="36" width="80" height="7" rx="3.5"/><rect x="34" y="50" width="82" height="7" rx="3.5"/><rect x="2" y="64" width="70" height="7" rx="3.5"/></g>`;
-  const debu = Array.from({length:i*9}, (_,n) => `<circle class="an-apung" style="animation-delay:-${(n*.31%2.4).toFixed(2)}s;animation-duration:${1.4 + n%3*.5}s" cx="${(n*37)%114+3}" cy="${(n*23)%60+10}" r="1.4" fill="${w}"/>`).join('');
-  const orang = `<circle cx="68" cy="58" r="9" fill="#f1c7a3"/><path d="M55 90c0-30 26-30 26 0z" fill="#2aa697"/><circle cx="65" cy="56" r="1.2" fill="#333"/><circle cx="71" cy="56" r="1.2" fill="#333"/>${
-    i >= 2 ? '<path d="M61 61q7-3 14 0v4q-7 6-14 0z" fill="#fff"/><path d="M61 62l-3-4M75 62l3-4" stroke="#fff"/>' : `<path d="M64 62q4 ${i ? 1 : 4} 8 0" stroke="#333" fill="none" stroke-width="1.3"/>`}`;
-  const teks = v == null ? 'tidak ada data' : 'Udara ' + kategori(Math.round(v))[1].toLowerCase();
-  return `<svg class="adegan" viewBox="0 0 120 90" role="img" aria-label="${teks}"><title>${teks}</title><rect width="120" height="90" rx="12" fill="${langit}"/>
-    ${i === 0 ? '<circle cx="98" cy="20" r="10" fill="#ffd24a"/>' : ''}${gedung}<path d="M0 82h120v8H0z" fill="#12303a"/>${kabut}${debu}${orang}<g class="an-angin" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".75"><path d="M4 24c14-6 24 5 40 0 8-3 6-11 0-9"/><path d="M62 14c12-5 22 4 36 0 9-3 7-10 1-8"/><path d="M10 46c10-4 20 4 32 0"/></g></svg>`;
-}
 function strip(D){
   el('bagian-strip').hidden = !rentang.bawaan;
   if (!rentang.bawaan) return;
   el('strip').innerHTML = D.hari.slice(1).map(t => { const v = D.nilai('aqi',t)?.v;
-    return `<div class="hari"><b>${tgl(t).replace(/ \d{4}$/,'')}</b>${adegan(v)}<div class="angka-ramal"${v == null ? '' : ` style="color:${warnaAqi(v)}"`}>${fmt(v,0)}</div><div class="redup">AQI · ${v == null ? '–' : D.polutan(t) ?? '–'}</div></div>`; }).join('');
+    return `<div class="hari"><b>${tgl(t).replace(/ \d{4}$/,'')}</b>${adeganUdara(v)}<div class="angka-ramal"${v == null ? '' : ` style="color:${warnaAqi(v)}"`}>${fmt(v,0)}</div><div class="redup">AQI · ${v == null ? '–' : D.polutan(t) ?? '–'}</div></div>`; }).join('');
 }
 
 // ---------- partikel dan angin yang bergerak di dalam wilayah terpilih ----------
@@ -319,7 +275,7 @@ mulai('udara.html', async ({meta, ramalan, w, r}) => {
   const D = await dataWilayah(w, r, rentang.dari, rentang.bawaan ? BATAS : rentang.sampai);
   // pada mode terkini D memuat hari ramalan, kartu dan polutan hanya memakai tanggal pilihan
   const P = {...D, deret: k => D.deret(k).filter(x => x.t <= rentang.sampai)};
-  kartuAqi(P); strip(D); partikel(P); gas(P, w, r); animasi();
+  kartuAqi(P); strip(D); partikel(P); gas(P, w, r); 
 
   const donatTampil = !satuHari();
   el('bagian-donat').hidden = !donatTampil;
