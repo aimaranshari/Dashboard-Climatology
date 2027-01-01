@@ -14,11 +14,6 @@
 .besar.panjang{font-size:clamp(38px,5.6vw,96px)}
 .besar small{font-size:22px;font-weight:600}
 .ket{font-size:17px;font-weight:600}
-.peringkat{text-align:left;margin-top:18px}
-.peringkat h3{font-size:14px;margin:0 0 6px;color:var(--redup)}
-.peringkat ol{list-style:none;margin:0;padding:0}
-.peringkat li b{white-space:nowrap}
-.peringkat li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--garis)}
 .adegan{width:100%;height:auto;display:block;margin:8px 0 6px}
 .ramal{font-size:36px;font-weight:800;line-height:1.1;margin-top:12px}
 .ramal small{font-size:16px;font-weight:600}
@@ -34,17 +29,11 @@
 .gambar .adegan{margin:0}
 .gambar .panggung,body.nasional .gambar .panggung{flex:none;min-height:0;height:auto;aspect-ratio:4/3;background:var(--isian);border-radius:10%/13.3%}
 .gambar .panggung svg{overflow:hidden}
-.peringkat li{align-items:center;min-height:64px}
-.peringkat li span{min-width:0;line-height:1.35}
-.peringkat li small{display:block;color:var(--redup);font-size:12px}
-.peringkat li.kosong{border-bottom:0}
-/* tiga kolom: judul dan tiap baris daftar memakai baris grid yang sama di ketiga kartu */
-@media (min-width:900px){
-  #kartu{grid-template-columns:repeat(3,minmax(0,1fr))}
-  #kartu.berdaftar > .kartu{display:grid;grid-template-rows:subgrid;grid-row:span 9;row-gap:0;align-content:start}
-  #kartu.berdaftar .peringkat,#kartu.berdaftar .peringkat ol{display:contents}
-  #kartu.berdaftar .peringkat h3{margin:0;padding:18px 0 6px;align-self:end}
-}
+@media (min-width:900px){ #kartu{grid-template-columns:repeat(3,minmax(0,1fr))} }
+.papan.wil.harian .brs{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
+.papan.wil.harian.tiga .brs{grid-template-columns:minmax(0,1.7fr) minmax(0,.9fr) minmax(0,.6fr)}
+.papan.wil.harian .brs:not(.kpl){min-height:70px;padding:4px 0}
+@media (min-width:900px) and (max-width:1100px){ .papan.wil.harian .brs:not(.kpl){min-height:86px} }
 </style>
 </head>
 <body class="tema-ringkasan">
@@ -88,13 +77,16 @@ function kartuRamalan(D, t){
     <div class="ramal api">${fmt(j,0)}</div><div class="redup">titik panas</div></div>`;
 }
 // ---------- tiga kartu utama ----------
-// Daftar tiga teratas/terbawah. Selalu tiga baris supaya baris antar kartu sejajar.
-function daftar(judul, isi){
-  const baris = Array.from({length:3}, (_,i) => isi[i]
-    ? `<li><span>${isi[i].nama}${isi[i].sub ? `<small>${isi[i].sub}</small>` : ''}</span><b${isi[i].warna ? ` style="color:${isi[i].warna}"` : ''}>${isi[i].nilai}</b></li>` : '<li class="kosong"></li>').join('');
-  return `<div class="peringkat"><h3>${judul}</h3><ol>${baris}</ol></div>`;
-}
+// tiga angka teratas/terbawah untuk daftar wilayah
 const tiga = (deret, angka, tertinggi, seri) => [...deret].sort((a,b) => (tertinggi ? angka(b)-angka(a) : angka(a)-angka(b)) || seri(a,b)).slice(0,3);
+// tabel wilayah: bentuknya sama dengan tabel tanggal, tinggi barisnya tetap supaya sejajar antarkartu
+function tabelWilayah(kunci, desimal, tertinggi, isi, polutan){
+  const aqi = kunci === 'aqi', satuan = aqi ? 'AQI' : kunci === 'precipitation_sum' ? 'Hujan (mm)' : 'Deteksi';
+  const warnaNilai = v => aqi ? warnaAqi(v) : kunci === 'precipitation_sum' ? '#5aa9ff' : '#ff8a3d';
+  return `<section><h3>${tertinggi ? '3 wilayah tertinggi' : '3 wilayah terendah'}</h3>
+    <div class="brs kpl"><span>Wilayah</span>${aqi ? '<span>Polutan</span>' : ''}<span>${satuan}</span></div>${isi.map(y =>
+    `<div class="brs"><div>${y.nama}</div>${aqi ? `<div>${polutan[y.nama]}</div>` : ''}<div><b style="color:${warnaNilai(y.v)}">${fmt(y.v,desimal)}</b></div></div>`).join('')}</section>`;
+}
 function wilayahTeratas(nilai, kunci, desimal, tertinggi){
   let isi = Object.entries(nilai).map(([nama,x]) => ({nama, v:x.nilai, acak:Math.random()}));
   // titik panas terendah: banyak wilayah bernilai sama, jadi tiga di antaranya dipilih acak
@@ -113,9 +105,8 @@ async function kartu(D, W, meta, ramalan){
     const deret = D.deret(kunci).filter(d => d.t >= rentang.dari && d.t <= rentang.sampai);
     let daftarnya = '';
     if (W){
-      daftarnya = [true,false].map((tinggi,i) => daftar(tinggi ? '3 wilayah tertinggi' : '3 wilayah terendah',
-        (kunci === 'aqi' ? peringkatAqi[i] : wilayahTeratas(W[kunci], kunci, desimal, tinggi)).map(y => ({nama:y.nama,
-          sub: kunci === 'aqi' ? `Polutan utama: ${polutan[y.nama]}` : '', nilai: fmt(y.v,desimal) + sat, warna: kunci === 'aqi' ? warnaAqi(y.v) : ''})))).join('');
+      daftarnya = `<div class="papan harian wil${kunci === 'aqi' ? ' tiga' : ''}">${[true,false].map((tinggi,i) => tabelWilayah(kunci, desimal, tinggi,
+        kunci === 'aqi' ? peringkatAqi[i] : wilayahTeratas(W[kunci], kunci, desimal, tinggi), polutan)).join('')}</div>`;
     } else if (!satu) daftarnya = papanTanggal(D, kunci, desimal, kunci === 'aqi' ? warnaAqi : kunci === 'precipitation_sum' ? () => '#5aa9ff' : () => '#ff8a3d');
     if (!x) return `<div class="kartu utama ${kelas}"><div class="atas"><h2>${judul}</h2><div class="besar">–</div><p class="redup">Data tidak tersedia.</p></div>${daftarnya}</div>`;
     let ket, gambar;
@@ -141,7 +132,6 @@ async function kartu(D, W, meta, ramalan){
     kotak('aqi', 'udara', 'Kualitas udara', 0, '') +
     kotak('precipitation_sum', 'hujan', 'Curah hujan', 1, ' mm') +
     kotak('jumlah_titik_panas', 'api', 'Titik panas', 1, ' deteksi');
-  el('kartu').classList.toggle('berdaftar', !!W);
 }
 mulai('index.html', async ({meta, ramalan, w, r}) => {
   const D = await dataWilayah(w, r, rentang.dari, rentang.bawaan ? BATAS : rentang.sampai);
