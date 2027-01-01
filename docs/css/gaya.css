@@ -24,6 +24,7 @@ nav a.aktif{color:#14121c}
 main{padding:0 24px 16px}
 footer{padding:16px 24px;color:var(--redup);font-size:13px}
 .hero{position:relative;overflow:hidden;border-radius:22px;padding:22px 26px;margin-bottom:12px;background:var(--hero);box-shadow:var(--bayang)}
+.hero{min-height:96px;display:flex;flex-direction:column;justify-content:center}
 .hero h1{margin:0;font-size:30px;line-height:1.2;letter-spacing:-.01em;position:relative}
 .hero p{margin:4px 0 0;color:var(--redup);position:relative;max-width:640px}
 .hero p{color:#e4e2f2}
