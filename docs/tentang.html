@@ -13,19 +13,18 @@
 <main>
 <div id="hero"></div>
 <div id="status"></div>
-<section class="kartu"><h2>Perlu diketahui</h2><p><b>Bukan informasi atau peringatan resmi BMKG.</b> Untuk keputusan penting, ikuti kanal resmi.</p><p id="sampai-data"></p></section>
 <section class="kartu"><h2>Cara membaca</h2><ul>
 <li><b>Terkini</b> berarti tanggal data terakhir, bukan selalu hari ini. Pada grafik, garis utuh atau batang pertama adalah data tercatat; garis putus-putus atau warna kedua adalah ramalan.</li>
 <li><b>Kualitas udara:</b> angka besar pada partikel dan gas adalah sub-indeks AQI dengan warna kategorinya. Sub-indeks tertinggi menjadi AQI hari itu. AQI dihitung dari polutan memakai batas US EPA, bukan ISPU. Data udara tersedia sejak Agustus 2022.</li>
 <li><b>Pilihan Indonesia:</b> gabungan 29 wilayah. Titik panas dijumlah; AQI, curah hujan, suhu, angin, dan UV dirata-rata antarwilayah (curah hujan suatu rentang adalah jumlah rata-rata harian itu). Angkanya berasal dari kota perwakilan, bukan pengukuran seluruh daratan. Peta nasional menampilkan titik panas hanya untuk rentang sampai 31 hari.</li>
 <li><b>Peta udara:</b> wilayah terpilih diwarnai sesuai kategori AQI. Klik wilayah lain untuk memilihnya.</li>
 <li><b>Hari hujan:</b> hari dengan curah hujan 0,5 mm atau lebih. Pada pilihan Indonesia yang ditampilkan adalah persentase provinsi yang hujan, rata-rata per hari dalam rentang terpilih, dihitung dari 29 wilayah (sebagian provinsi digabung).</li>
-<li><b>Peta hujan:</b> makin rapat dan deras rintiknya, makin tinggi curah hujannya. Kategori hujan harian mengikuti BMKG, diterapkan pada rata-rata kota perwakilan.</li>
+<li><b>Peta hujan:</b> makin rapat dan deras rintiknya, makin tinggi curah hujannya. Kategori hujan harian diterapkan pada rata-rata kota perwakilan.</li>
 <li><b>Peta titik panas:</b> klik titik untuk melihat rinciannya. Warna titik menunjukkan keyakinan: kuning rendah, jingga sedang, merah tinggi. Warna wilayah makin merah bila rata-rata deteksi per hari makin banyak (hijau berarti tidak ada). Untuk 7 hari terakhir satu titik adalah satu deteksi (semua satelit); untuk tanggal lebih lama satu titik merangkum petak sekitar 11 km, makin besar makin banyak deteksinya. Ramalan tidak memuat lokasi titik.</li>
 <li><b>Suhu kecerahan:</b> suhu yang terbaca sensor satelit pada kanal panas (I-4) di piksel titik panas, bukan suhu nyala api. FRP adalah perkiraan daya panas yang dipancarkan api.</li>
 <li><b>Ilustrasi titik panas:</b> sampai 20 deteksi, satu api mewakili satu deteksi. Di atas 20 menjadi kobaran, dan di atas 100 kobarannya lebih besar.</li>
 <li><b>Angka titik panas:</b> angka utama adalah rata-rata antarsatelit. Kartu siang/malam, keyakinan, dan satelit menghitung semua deteksi, jadi jumlahnya bisa lebih besar.</li></ul></section>
-<section class="kartu"><h2>Sumber</h2><p>Tiga dataset Kaggle dari pengguna <i>danielaijdkx</i>: cuaca harian kota di Indonesia, kualitas udara per jam, dan titik panas NASA FIRMS (VIIRS S-NPP dan NOAA-20).</p><p>Batas provinsi di peta: <a href="https://github.com/ans-4175/peta-indonesia-geojson">peta-indonesia-geojson</a> (lisensi MIT; sumber awalnya peta dasar BAKOSURTANAL dan Dukcapil), ditambah nama wilayah gabungan. Batasnya untuk gambaran, bukan batas resmi.</p></section>
+<section class="kartu"><h2>Sumber</h2><p id="sampai-data"></p><p>Tiga dataset Kaggle dari pengguna <i>danielaijdkx</i>: cuaca harian kota di Indonesia, kualitas udara per jam, dan titik panas NASA FIRMS (VIIRS S-NPP dan NOAA-20).</p><p>Batas provinsi di peta: <a href="https://github.com/ans-4175/peta-indonesia-geojson">peta-indonesia-geojson</a> (lisensi MIT; sumber awalnya peta dasar BAKOSURTANAL dan Dukcapil), ditambah nama wilayah gabungan. Batasnya untuk gambaran, bukan batas resmi.</p></section>
 <section class="kartu"><h2>Cara ramalan dibuat</h2><p>Untuk tiap variabel dilatih model LightGBM dan XGBoost. Pada tiap jarak ramalan (yang ditampilkan 1 sampai 7 hari) dipakai model yang galatnya lebih kecil pada data validasi. AQI dihitung dari ramalan polutan memakai batas US EPA.</p></section>
 <section class="kartu"><h2>Keterbatasan</h2><ul>
 <li>Satu atau dua kota mewakili satu wilayah, jadi tidak menggambarkan seluruh provinsi.</li>
