@@ -288,7 +288,9 @@ mulai('cuaca.html', async ({meta, ramalan, w, r}) => {
     const semua = jumlahkan(x.map(y => y.hari));
     if (semua) persen = jumlahkan(x.map(y => y.basah))/semua*100;
   }
-  kartuHujan(P, persen); strip(D); suhuAnginUv(P);
+  kartuHujan(P, persen);
+  if (w.nasional && rangkum(P,'precipitation_sum')) await daftarNasional(el('kartu-hujan'), {meta, ramalan, k:'precipitation_sum', D:P, desimal:1, sat:' mm', warnaNilai:() => '#7cc4ff'});
+  strip(D); suhuAnginUv(P);
 
   const donatTampil = !satuHari();
   el('bagian-donat').hidden = !donatTampil;
