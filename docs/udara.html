@@ -234,32 +234,28 @@ function gerakPeta(){
 async function gambarPeta(meta, ramalan, w){
   const {dari, sampai} = rentang;
   el('judul-peta').textContent = satuHari() ? `AQI ${w.nama}, ${tgl(dari)}` : `AQI rerata ${w.nama}`;
-  const tahun = (await Promise.all(tahunAntara(dari,sampai).map(t => ambil(`ringkasan/${t}.json`, true)))).filter(Boolean);
-  const aqi = {};
-  for (const x of meta.wilayah){
-    const nilai = new Map();
-    for (const d of tahun) d.tanggal.forEach((t,i) => { const v = d.wilayah[x.nama]?.aqi[i]; if (v != null && t >= dari && t <= sampai) nilai.set(t,v); });
-    const rr = ramalan[x.nama];
-    rr?.aqi?.tanggal.forEach((t,i) => { if (!nilai.has(t) && t > rr.pm2_5_mean.data_sampai && t >= dari && t <= sampai && t <= BATAS) nilai.set(t, rr.aqi.harian[i]); });
-    if (nilai.size) aqi[x.nama] = Math.round(rerata([...nilai.values()]));
-  }
+  const semua = await nilaiWilayah(meta, ramalan, 'aqi', dari, sampai);
+  const aqi = Object.fromEntries(Object.entries(semua).map(([n,x]) => [n, Math.round(x.nilai)]));
   if (!peta){
     peta = petaDasar('peta');
     kanvasPeta = document.createElement('canvas'); kanvasPeta.className = 'partikel-peta'; kanvasPeta.setAttribute('aria-hidden','true'); el('peta').appendChild(kanvasPeta);
   }
   lapis?.remove();
-  const dipilih = f => f.properties.wilayah === w.nama;
+  const dipilih = f => w.nasional || f.properties.wilayah === w.nama;
   lapis = L.geoJSON(PROVINSI, {
     attribution:'Batas: <a href="https://github.com/ans-4175/peta-indonesia-geojson">peta-indonesia-geojson</a> (MIT)',
-    style: f => dipilih(f) ? {color:'#fff', weight:2, fillColor: aqi[w.nama] == null ? '#999' : kategori(aqi[w.nama])[2], fillOpacity:.75}
+    style: f => dipilih(f) ? {color:'#fff', weight: w.nasional ? .7 : 2, fillColor: aqi[f.properties.wilayah] == null ? '#999' : kategori(aqi[f.properties.wilayah])[2], fillOpacity:.75}
                            : {color:'#6fa8a8', weight:.7, fillColor:'#000', fillOpacity:0},
     onEachFeature: (f,l) => { const n = f.properties.wilayah, v = aqi[n];
-      l.bindTooltip(`${n}: ${v == null ? 'tidak ada data' : 'AQI ' + v + ', ' + kategori(v)[1]}`, {sticky:true})
+      const isi = v == null ? 'tidak ada data' : 'AQI ' + v + ', ' + kategori(v)[1];
+      if (w.nasional) return popupWilayah(l, n, isi);
+      l.bindTooltip(`${n}: ${isi}`, {sticky:true})
        .on('click', () => { const s = el('wilayah'); if (![...s.options].some(o => o.value === n)) return; s.value = n; s.onchange(); }); }
   }).addTo(peta);
   const kotak = L.featureGroup(lapis.getLayers().filter(l => dipilih(l.feature))).getBounds();
-  if (kotak.isValid()){ peta.invalidateSize(); peta.fitBounds(kotak, {padding:[24,24], animate:false}); }
-  udaraPeta = {aqi: aqi[w.nama] ?? null, lapisan: lapis.getLayers().filter(l => dipilih(l.feature))};
+  peta.options.zoomSnap = w.nasional ? .25 : 1;
+  if (kotak.isValid()){ peta.invalidateSize(); peta.fitBounds(kotak, {padding:w.nasional ? [4,4] : [24,24], animate:false}); }
+  udaraPeta = {aqi: w.nasional ? (Object.keys(aqi).length ? rerata(Object.values(aqi)) : null) : aqi[w.nama] ?? null, lapisan: lapis.getLayers().filter(l => dipilih(l.feature))};
   gerakPeta();
 }
 
