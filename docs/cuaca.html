@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cuaca · Udara, Cuaca &amp; Titik Panas Indonesia</title>
+<title>Cuaca · LANGIT</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="css/gaya.css">
 <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
@@ -106,7 +106,7 @@
 <section class="kartu blok"><h2>Variabel lain</h2><div class="pilih-var" id="pilih-var"></div><div id="ramal" class="grafik" style="height:280px"></div></section>
 <script>
 const el = id => document.getElementById(id);
-el('hero').innerHTML = hero('Cuaca', 'Hujan, suhu, angin, dan sinar matahari dari waktu ke waktu.');
+el('hero').innerHTML = hero('Cuaca');
 const acak = (a,b) => a + Math.random()*(b-a), batas = (v,a,b) => Math.max(a, Math.min(b,v));
 const diam = matchMedia('(prefers-reduced-motion: reduce)');
 const tandaRamalan = x => x && x.ramal ? ' <span class="tanda">ramalan</span>' : '';
