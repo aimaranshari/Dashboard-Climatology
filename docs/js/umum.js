@@ -165,7 +165,7 @@ const kobaran = () => lidah('M100 14C116 44 138 52 134 80C148 74 150 60 148 50C1
   + lidah('M100 94C108 112 126 120 124 138C122 154 112 160 100 160C86 160 74 152 74 138C74 124 84 118 88 108C90 120 96 124 100 124C96 112 98 104 100 94Z','#ffd04a',.8);
 // ilustrasi kartu utama: mengisi sisa tinggi kartu
 const pinus = (x,y,k,warnaPohon,jeda) => `<g transform="translate(${x} ${y}) scale(${k})"><g class="an-goyang" style="animation-delay:-${jeda}s"><path d="M0-52l15 22h-8l13 19h-40l13-19h-8z" fill="${warnaPohon}"/></g><rect x="-3" y="-11" width="6" height="11" fill="#7a5436"/></g>`;
-function panggung(nilai){
+function panggung(nilai, tanpaKet){
   const n = Math.round(nilai);
   let isi, teks;
   if (n < 1){
@@ -186,9 +186,58 @@ function panggung(nilai){
     isi = `<ellipse class="an-pijar" cx="100" cy="118" rx="${amat ? 128 : 104}" ry="66" fill="url(#pijar)"/><path d="M-400 158q100-10 200 0t200 0 200 0 200 0 200 0 200 0v30h-1200z" fill="#1c0b0a"/>
       <g transform="translate(100 162) scale(${amat ? 1.08 : .9}) translate(-100 -162)">${kobaran()}</g>${bara(amat ? 40 : 22, 100, amat ? 180 : 134, 112, 100)}`;
   }
-  return `<div class="panggung"><svg viewBox="0 0 200 170" preserveAspectRatio="xMidYMax meet" role="img" aria-label="${teks}"><title>${teks}</title><defs><radialGradient id="pijar"><stop offset="0" stop-color="#ff7a1a" stop-opacity=".6"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient></defs>${isi}</svg></div>${n < 1 ? '<div class="ket">Tidak ada deteksi</div>' : ''}`;
+  return `<div class="panggung"><svg viewBox="0 0 200 170" preserveAspectRatio="xMidYMax meet" role="img" aria-label="${teks}"><title>${teks}</title><defs><radialGradient id="pijar"><stop offset="0" stop-color="#ff7a1a" stop-opacity=".6"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient></defs>${isi}</svg></div>${n < 1 && !tanpaKet ? '<div class="ket">Tidak ada deteksi</div>' : ''}`;
 }
 
+const warnaAqi = v => { const c = kategori(Math.round(v))[2]; return ({'#8F3F97':'#c77dd1', '#7E0023':'#e0567a'})[c] || c; };
+
+// kategori hujan harian BMKG (mm per hari)
+const kelasHujan = mm => mm == null ? null : mm < .5 ? [0,'Tidak hujan','Cocok untuk kegiatan di luar ruangan.'] : mm <= 20 ? [1,'Hujan ringan','Sediakan payung bila bepergian.']
+  : mm <= 50 ? [2,'Hujan sedang','Bawa jas hujan dan hati-hati di jalan licin.'] : mm <= 100 ? [3,'Hujan lebat','Waspadai genangan, terutama di daerah rendah.']
+  : mm <= 150 ? [4,'Hujan sangat lebat','Waspadai banjir dan longsor. Tunda perjalanan yang tidak mendesak.'] : [5,'Hujan ekstrem','Waspadai banjir besar dan longsor. Ikuti arahan petugas.'];
+// satu hitungan hari hujan untuk kartu dan grafik (di bawah 0,5 mm = tidak hujan)
+const hariBasah = deret => deret.filter(x => x.v >= .5).length;
+const awanSvg = (x,y,k,w) => `<g transform="translate(${x} ${y}) scale(${k})" fill="${w}"><g class="an-geser"><circle cx="14" cy="14" r="10"/><circle cx="27" cy="10" r="13"/><circle cx="40" cy="15" r="9"/><rect x="14" y="13" width="27" height="11" rx="5"/></g></g>`;
+const matahariSvg = (x,y,r,w='#ffd24a') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${w}"/><g class="an-putar" stroke="${w}" stroke-width="${r*.22}" stroke-linecap="round">${
+  Array.from({length:8}, (_,i) => { const a = i*Math.PI/4, c = Math.cos(a), s = Math.sin(a); return `<path d="M${x+c*r*1.4} ${y+s*r*1.4}L${x+c*r*1.85} ${y+s*r*1.85}"/>`; }).join('')}</g>`;
+
+// ---------- ilustrasi hujan: awan, rintik, dan (opsional) penakar hujan ----------
+function adeganHujan(mm, penakar){
+  const k = kelasHujan(mm), h = k?.[0] ?? 0;
+  const langit = ['#3f7fc4','#4a6b94','#3d5476','#2e3f5e','#263350','#1f2942'][h];
+  const n = h ? Math.max(5, Math.min(36, Math.round(4 + Math.sqrt(mm)*3))) : 0;
+  const lebar = penakar ? 78 : 104;
+  // tetes jatuh searah kemiringannya (3 ke bawah, 1 ke kiri) dengan kecepatan yang tidak seragam
+  const rintik = Array.from({length:n}, (_,i) => { const x = 24 + (i*37 % (lebar - 4)), y = 32 + (i*13 % 14);
+    return `<path class="an-hujan" style="--dx:-14px;--dy:42px;animation-duration:${(1.05 - h*.1 + (i%5)*.07).toFixed(2)}s;animation-delay:-${(i*.173 % 1.1).toFixed(2)}s" d="M${x} ${y}l-${h > 2 ? 3 : 2} ${h > 2 ? 9 : 6}" stroke="#a9dcff" stroke-width="${1.3 + (i%3)*.3}" stroke-linecap="round"/>`; }).join('')
+    + (h ? [16,38,60,82].slice(0, penakar ? 3 : 4).map((x,i) => `<ellipse class="an-cipratan" style="animation-delay:-${i*.29}s" cx="${x}" cy="${83 + i%2*3}" rx="5" ry="1.6" fill="none" stroke="#a9dcff" stroke-width="1"/>`).join('') : '');
+  let alat = '';
+  if (penakar){
+    const skala = mm > 100 ? Math.ceil(mm/50)*50 : 100, t = mm > 0 ? Math.max(mm/skala*56, 2) : 0;
+    alat = `<rect x="94" y="20" width="18" height="60" rx="4" fill="#ffffff1f" stroke="#dcecff" stroke-width="1.5"/>
+      <rect class="an-pijar" x="96" y="${78-t}" width="14" height="${t}" rx="2" fill="#4fb0ff"/>
+      <path d="M94 36.5h5M94 50h8M94 64h5" stroke="#dcecff" stroke-width="1"/>
+      <text x="103" y="15" text-anchor="middle" font-size="7" fill="#dcecff">${skala} mm</text>`;
+  }
+  const teks = k ? `${k[1]}, ${fmt(mm)} mm` : 'tidak ada data';
+  return `<svg class="adegan" viewBox="0 0 120 90" role="img" aria-label="${teks}"><title>${teks}</title><rect width="120" height="90" rx="12" fill="${langit}"/>
+    ${h === 0 ? matahariSvg(penakar ? 46 : 60, 36, 13) : awanSvg(penakar ? 8 : 20, 6, penakar ? 1.4 : 1.5, h > 2 ? '#8894ad' : '#cfe0f7') + awanSvg(penakar ? 44 : 56, 10, 1, h > 2 ? '#6f7c99' : '#aecbef')}
+    <path d="M0 82h120v8H0z" fill="#12233f"/>${rintik}${alat}</svg>`;
+}
+
+// ---------- ilustrasi udara: kota, kabut, dan orang (bermasker bila AQI di atas 100) ----------
+function adeganUdara(v){
+  const i = v == null ? 0 : KATEGORI.indexOf(kategori(Math.round(v))), w = v == null ? '#999' : warnaAqi(v);
+  const langit = ['#4d9fe0','#5b93bd','#7d8894','#80737a','#6e5d77','#57434f'][i];
+  const gedung = [[6,44,16],[25,34,14],[42,50,18],[86,40,15],[104,52,12]].map(([x,y,l]) => `<rect x="${x}" y="${y}" width="${l}" height="${82-y}" fill="#1d3b47"/><path d="M${x+4} ${y+6}h3M${x+l-7} ${y+6}h3M${x+4} ${y+14}h3M${x+l-7} ${y+14}h3" stroke="#ffe08a" stroke-width="3"/>`).join('');
+  const kabut = i === 0 ? '' : `<g class="an-geser" fill="${w}" opacity="${Math.min(.22 + i*.09, .65)}"><rect x="4" y="36" width="80" height="7" rx="3.5"/><rect x="34" y="50" width="82" height="7" rx="3.5"/><rect x="2" y="64" width="70" height="7" rx="3.5"/></g>`;
+  const debu = Array.from({length:i*9}, (_,n) => `<circle class="an-apung" style="animation-delay:-${(n*.31%2.4).toFixed(2)}s;animation-duration:${1.4 + n%3*.5}s" cx="${(n*37)%114+3}" cy="${(n*23)%60+10}" r="1.4" fill="${w}"/>`).join('');
+  const orang = `<circle cx="68" cy="58" r="9" fill="#f1c7a3"/><path d="M55 90c0-30 26-30 26 0z" fill="#2aa697"/><circle cx="65" cy="56" r="1.2" fill="#333"/><circle cx="71" cy="56" r="1.2" fill="#333"/>${
+    i >= 2 ? '<path d="M61 61q7-3 14 0v4q-7 6-14 0z" fill="#fff"/><path d="M61 62l-3-4M75 62l3-4" stroke="#fff"/>' : `<path d="M64 62q4 ${i ? 1 : 4} 8 0" stroke="#333" fill="none" stroke-width="1.3"/>`}`;
+  const teks = v == null ? 'tidak ada data' : 'Udara ' + kategori(Math.round(v))[1].toLowerCase();
+  return `<svg class="adegan" viewBox="0 0 120 90" role="img" aria-label="${teks}"><title>${teks}</title><rect width="120" height="90" rx="12" fill="${langit}"/>
+    ${i === 0 ? '<circle cx="98" cy="20" r="10" fill="#ffd24a"/>' : ''}${gedung}<path d="M0 82h120v8H0z" fill="#12303a"/>${kabut}${debu}${orang}<g class="an-angin" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".75"><path d="M4 24c14-6 24 5 40 0 8-3 6-11 0-9"/><path d="M62 14c12-5 22 4 36 0 9-3 7-10 1-8"/><path d="M10 46c10-4 20 4 32 0"/></g></svg>`;
+}
 const HIASAN = {
   'tema-ringkasan':`<circle class="an-putar" cx="300" cy="60" r="70" fill="none" stroke="#c3baff" stroke-opacity=".3" stroke-width="10" stroke-dasharray="70 40"/><circle cx="300" cy="60" r="42" fill="none" stroke="#c3baff" stroke-opacity=".22" stroke-width="3"/><path class="an-apung" d="M300 30l22 30-22 34-22-34z" fill="#c3baff" fill-opacity=".75"/>`,
   'tema-udara':`<g class="an-geser" fill="#fff" fill-opacity=".8"><ellipse cx="290" cy="42" rx="52" ry="20"/><ellipse cx="262" cy="50" rx="34" ry="15"/><ellipse cx="326" cy="52" rx="38" ry="14"/></g><g class="an-angin" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-opacity=".9"><path d="M60 82h160c22 0 24-26 6-26"/><path d="M100 100h200c26 0 28 18 8 20"/></g>`,
