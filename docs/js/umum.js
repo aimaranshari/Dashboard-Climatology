@@ -191,7 +191,7 @@ function panggung(nilai, tanpaKet){
 
 const warnaAqi = v => { const c = kategori(Math.round(v))[2]; return ({'#8F3F97':'#c77dd1', '#7E0023':'#e0567a'})[c] || c; };
 
-// kategori hujan harian BMKG (mm per hari)
+// kategori hujan harian (mm per hari)
 const kelasHujan = mm => mm == null ? null : mm < .5 ? [0,'Tidak hujan','Cocok untuk kegiatan di luar ruangan.'] : mm <= 20 ? [1,'Hujan ringan','Sediakan payung bila bepergian.']
   : mm <= 50 ? [2,'Hujan sedang','Bawa jas hujan dan hati-hati di jalan licin.'] : mm <= 100 ? [3,'Hujan lebat','Waspadai genangan, terutama di daerah rendah.']
   : mm <= 150 ? [4,'Hujan sangat lebat','Waspadai banjir dan longsor. Tunda perjalanan yang tidak mendesak.'] : [5,'Hujan ekstrem','Waspadai banjir besar dan longsor. Ikuti arahan petugas.'];
@@ -216,8 +216,7 @@ function adeganHujan(mm, penakar){
     const skala = mm > 100 ? Math.ceil(mm/50)*50 : 100, t = mm > 0 ? Math.max(mm/skala*56, 2) : 0;
     alat = `<rect x="94" y="20" width="18" height="60" rx="4" fill="#ffffff1f" stroke="#dcecff" stroke-width="1.5"/>
       <rect class="an-pijar" x="96" y="${78-t}" width="14" height="${t}" rx="2" fill="#4fb0ff"/>
-      <path d="M94 36.5h5M94 50h8M94 64h5" stroke="#dcecff" stroke-width="1"/>
-      <text x="103" y="15" text-anchor="middle" font-size="7" fill="#dcecff">${skala} mm</text>`;
+      <path d="M94 36.5h5M94 50h8M94 64h5" stroke="#dcecff" stroke-width="1"/>`;
   }
   const teks = k ? `${k[1]}, ${fmt(mm)} mm` : 'tidak ada data';
   return `<svg class="adegan" viewBox="0 0 120 90" role="img" aria-label="${teks}"><title>${teks}</title><rect width="120" height="90" rx="12" fill="${langit}"/>
@@ -312,6 +311,21 @@ async function polutanWilayah(meta, ramalan, nama){
   }));
   return hasil;
 }
+// ---------- tabel tanggal tertinggi dan terendah (pilihan satu wilayah) ----------
+function papanTanggal(D, k, desimal, warnaNilai){
+  const deret = D.deret(k).filter(x => x.t >= rentang.dari && x.t <= rentang.sampai);
+  const aqi = k === 'aqi', satuan = aqi ? 'AQI' : k === 'precipitation_sum' ? 'Hujan (mm)' : 'Deteksi';
+  const bulat = x => Number(x.v.toFixed(desimal));
+  const tglPendek = t => new Date(t + 'T00:00:00Z').toLocaleDateString('id-ID', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
+  const tabel = tinggi => {
+    const tiga = [...deret].sort((a,b) => (tinggi ? bulat(b)-bulat(a) : bulat(a)-bulat(b)) || b.t.localeCompare(a.t)).slice(0,3);
+    return `<section><h3>${tinggi ? '3 tanggal tertinggi' : '3 tanggal terendah'}</h3>
+      <div class="brs kpl"><span>Tanggal</span>${aqi ? '<span>Polutan</span>' : ''}<span>${satuan}</span></div>${tiga.map(x =>
+      `<div class="brs"><div>${tglPendek(x.t)}${x.ramal ? ' <span class="tanda">ramalan</span>' : ''}</div>${aqi ? `<div>${D.polutan(x.t) ?? '–'}</div>` : ''}<div><b style="color:${warnaNilai(x.v)}">${fmt(x.v,desimal)}</b></div></div>`).join('')}</section>`;
+  };
+  return `<div class="papan harian${aqi ? ' tiga' : ''}">${tabel(true)}${tabel(false)}</div>`;
+}
+
 // ---------- daftar tertinggi dan terendah di halaman topik (pilihan Indonesia) ----------
 // Satu tanggal: tiga wilayah. Rentang: tiga tanggal, disertai wilayah tertinggi/terendah pada tanggal itu.
 async function daftarNasional(kartu, {meta, ramalan, k, D, desimal, sat, warnaNilai}){
