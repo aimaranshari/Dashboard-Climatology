@@ -321,26 +321,38 @@ async function daftarNasional(kartu, {meta, ramalan, k, D, desimal, sat, warnaNi
   const wilayah = (isi, tinggi) => urutkan(isi.map(([nama,v]) => ({nama, v, acak:Math.random()})), x => bulat(x.v), tinggi,
     k === 'jumlah_titik_panas' && !tinggi ? (p,q) => p.acak - q.acak : (p,q) => p.nama.localeCompare(q.nama));
   const harian = await harianWilayah(meta, ramalan, k, rentang.dari, rentang.sampai);
-  let blok;
+  const aqi = k === 'aqi', satuan = aqi ? 'AQI' : k === 'precipitation_sum' ? 'Curah hujan' : 'Deteksi';
+  const angka = v => `<b style="color:${warnaNilai(v)}">${fmt(v,desimal)}${sat ? `<i>${sat.trim()}</i>` : ''}</b>`;
+  const tglPendek = t => new Date(t + 'T00:00:00Z').toLocaleDateString('id-ID', {day:'numeric', month:'short', year:'numeric', timeZone:'UTC'});
+  let kelas, tabel;
   if (satuHari()){
     const isi = Object.entries(harian).map(([n,m]) => [n, m.get(rentang.dari)]);
     const pilihan = [true,false].map(t => wilayah(isi, t));
-    const polutan = k === 'aqi' ? await polutanWilayah(meta, ramalan, [...new Set(pilihan.flat().map(x => x.nama))]) : null;
-    blok = pilihan.map((daftar,i) => [i ? '3 wilayah terendah' : '3 wilayah tertinggi',
-      daftar.map(x => ({nama:x.nama, sub: polutan ? `Polutan utama: ${polutan[x.nama]}` : '', v:x.v}))]);
+    const polutan = aqi ? await polutanWilayah(meta, ramalan, [...new Set(pilihan.flat().map(x => x.nama))]) : null;
+    kelas = aqi ? 'wilayah tiga' : 'wilayah';
+    tabel = pilihan.map((daftar,i) => ({judul: i ? '3 wilayah terendah' : '3 wilayah tertinggi',
+      kepala: ['Wilayah', ...(aqi ? ['Polutan utama'] : []), satuan],
+      baris: daftar.map((x,n) => [`<span class="urut">${n+1}</span><span>${x.nama}</span>`, ...(aqi ? [`<span>${polutan[x.nama]}</span>`] : []), angka(x.v)])}));
   } else {
     const deret = D.deret(k).filter(x => x.t >= rentang.dari && x.t <= rentang.sampai);
-    blok = [true,false].map(tinggi => [tinggi ? '3 tanggal tertinggi' : '3 tanggal terendah',
-      urutkan(deret, x => bulat(x.v), tinggi, (p,q) => q.t.localeCompare(p.t)).map(x => {
+    kelas = 'tanggal';
+    tabel = await Promise.all([true,false].map(async tinggi => ({judul: tinggi ? '3 tanggal tertinggi' : '3 tanggal terendah',
+      kepala: ['Tanggal', tinggi ? 'Wilayah tertinggi' : 'Wilayah terendah', satuan + ' wilayah', 'Indonesia'],
+      baris: await Promise.all(urutkan(deret, x => bulat(x.v), tinggi, (p,q) => q.t.localeCompare(p.t)).map(async x => {
         const ujung = wilayah(Object.entries(harian).filter(([,m]) => m.has(x.t)).map(([n,m]) => [n, m.get(x.t)]), tinggi)[0];
-        const sub = [k === 'aqi' ? `Polutan utama: ${D.polutan(x.t) ?? '–'}` : '',
-          ujung ? `${tinggi ? 'Tertinggi' : 'Terendah'}: ${ujung.nama} (${fmt(ujung.v,desimal)}${sat})` : ''].filter(Boolean);
-        return {nama: tgl(x.t) + (x.ramal ? ' <span class="tanda">ramalan</span>' : ''), sub: sub.join('<br>'), v:x.v};
-      })]);
+        let polutan = '';
+        if (aqi && ujung){   // polutan utama wilayah tersebut pada tanggal itu
+          const W = await dataWilayah(meta.wilayah.find(y => y.nama === ujung.nama), ramalan[ujung.nama] || {}, x.t, x.t);
+          polutan = `<small>${W.polutan(x.t) ?? '–'}</small>`;
+        }
+        return [`<span>${tglPendek(x.t)}${x.ramal ? ' <span class="tanda">ramalan</span>' : ''}</span>`,
+          ujung ? `<span>${ujung.nama}${polutan}</span>` : '<span>–</span>', ujung ? angka(ujung.v) : '<b>–</b>', angka(x.v)];
+      }))})));
   }
-  kartu.querySelectorAll('.peringkat').forEach(e => e.remove());
-  kartu.insertAdjacentHTML('beforeend', blok.map(([judul,daftar]) => `<div class="peringkat"><h3>${judul}</h3><ol>${daftar.map(x =>
-    `<li><span>${x.nama}${x.sub ? `<small>${x.sub}</small>` : ''}</span><b style="color:${warnaNilai(x.v)}">${fmt(x.v,desimal)}${sat}</b></li>`).join('')}</ol></div>`).join(''));
+  kartu.querySelectorAll('.peringkat,.papan').forEach(e => e.remove());
+  kartu.insertAdjacentHTML('beforeend', `<div class="papan ${kelas}">${tabel.map(t => `<section><h3>${t.judul}</h3>
+    <div class="brs kpl">${t.kepala.map(x => `<span>${x}</span>`).join('')}</div>${
+    t.baris.map(b => `<div class="brs">${b.map(x => `<div>${x}</div>`).join('')}</div>`).join('')}</section>`).join('')}</div>`);
 }
 
 async function mulai(halaman, gambar){
