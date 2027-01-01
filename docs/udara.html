@@ -275,7 +275,9 @@ mulai('udara.html', async ({meta, ramalan, w, r}) => {
   const D = await dataWilayah(w, r, rentang.dari, rentang.bawaan ? BATAS : rentang.sampai);
   // pada mode terkini D memuat hari ramalan, kartu dan polutan hanya memakai tanggal pilihan
   const P = {...D, deret: k => D.deret(k).filter(x => x.t <= rentang.sampai)};
-  kartuAqi(P); strip(D); partikel(P); gas(P, w, r); 
+  kartuAqi(P);
+  if (w.nasional && rangkum(P,'aqi')) await daftarNasional(el('kartu-aqi'), {meta, ramalan, k:'aqi', D:P, desimal:0, sat:'', warnaNilai:warnaAqi});
+  strip(D); partikel(P); gas(P, w, r); 
 
   const donatTampil = !satuHari();
   el('bagian-donat').hidden = !donatTampil;
