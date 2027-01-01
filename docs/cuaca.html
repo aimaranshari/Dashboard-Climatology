@@ -111,14 +111,6 @@ const acak = (a,b) => a + Math.random()*(b-a), batas = (v,a,b) => Math.max(a, Ma
 const diam = matchMedia('(prefers-reduced-motion: reduce)');
 const tandaRamalan = x => x && x.ramal ? ' <span class="tanda">ramalan</span>' : '';
 // ---------- kartu curah hujan ----------
-function peringkat(deret, tertinggi){
-  const n = x => Math.round(x.v*10)/10;
-  const urut = [...deret].sort((a,b) => (tertinggi ? n(b)-n(a) : n(a)-n(b)) || b.t.localeCompare(a.t));
-  const tiga = urut.slice(0,3), lain = urut.slice(3).filter(x => n(x) === n(tiga.at(-1))).length;
-  return `<div class="peringkat"><h3>${tertinggi ? '3 tertinggi' : '3 terendah'}</h3><ol>${tiga.map(x =>
-    `<li><span>${tgl(x.t)}${tandaRamalan(x)}</span><b style="color:#7cc4ff">${fmt(x.v)} mm</b></li>`).join('')}</ol>${
-    lain ? `<div class="redup">+${fmt(lain,0)} tanggal lain bernilai ${fmt(n(tiga.at(-1)))} mm</div>` : ''}</div>`;
-}
 function skalaHujan(mm){
   const b = [0,.5,20,50,100,150], i = mm > 100 ? 4 : b.findIndex((x,j) => mm <= b[j+1]);
   const pos = (i + batas((mm-b[i])/(b[i+1]-b[i]),0,1))/5*100;
@@ -136,7 +128,7 @@ function kartuHujan(D, persen){
       : `<div class="ket">${persen == null ? `${fmt(basah,0)} hari hujan dari ${fmt(a.hari,0)} hari` : `Rata-rata ${fmt(persen,0)}% provinsi hujan per hari`}</div>${adeganHujan(a.nilai/a.hari, true)}
         <p class="saran">Rata-rata ${fmt(a.nilai/a.hari)} mm per hari</p>`}
     ${a.hari < hari ? `<div class="redup">Data tersedia ${fmt(a.hari,0)} dari ${fmt(hari,0)} hari.</div>` : ''}</div>
-    ${satu ? '' : peringkat(deret, true) + peringkat(deret, false)}`;
+    ${satu ? '' : papanTanggal(D, 'precipitation_sum', 1, () => '#7cc4ff')}`;
 }
 function strip(D){
   el('bagian-strip').hidden = !rentang.bawaan;
