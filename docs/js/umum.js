@@ -279,7 +279,7 @@ async function nilaiWilayah(meta, ramalan, k, dari, sampai){
     const r = ramalan[x.nama], rr = r?.[k], batasData = k === 'aqi' ? r?.pm2_5_mean?.data_sampai : rr?.data_sampai;
     rr?.tanggal.forEach((t,i) => { if (!nilai.has(t) && t > batasData && t >= dari && t <= sampai && t <= BATAS && rr.harian[i] != null) nilai.set(t, rr.harian[i]); });
     if (nilai.size){ const a = [...nilai.values()], rata = rerata(a);
-      hasil[x.nama] = {nilai: k === 'aqi' ? rata : jumlahkan(a), rata, hari:a.length}; }
+      hasil[x.nama] = {nilai: k === 'aqi' ? rata : jumlahkan(a), rata, hari:a.length, basah:hariBasah(a.map(v => ({v})))}; }
   }
   return hasil;
 }
