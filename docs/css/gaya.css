@@ -113,7 +113,16 @@ body.nasional .panggung{min-height:250px;flex:none;height:280px}
 .skala-peta i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 button.buka{margin-top:6px;padding:4px 12px;font-size:12px}
 @media (min-width:860px){
-  /* kartu selebar halaman: angka di kiri, daftar tertinggi dan terendah di kanan */
-  body.nasional .baris.atasan .utama:has(.peringkat){display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);column-gap:28px;align-content:center}
-  body.nasional .baris.atasan .utama:has(.peringkat) .atas{grid-row:span 2}
+  /* kartu selebar halaman: angka dan ilustrasi di kiri, dua daftar mengisi penuh tinggi di kanan */
+  body.nasional .baris.atasan .utama:has(.peringkat){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;column-gap:28px;row-gap:18px}
+  body.nasional .baris.atasan .utama:has(.peringkat) > .atas{grid-column:1;grid-row:1 / span 2;min-width:0}
+  body.nasional .baris.atasan .utama .peringkat{grid-column:2;margin:0;display:flex;flex-direction:column;min-width:0}
+  body.nasional .baris.atasan .utama .peringkat ol{flex:1;display:flex;flex-direction:column}
+  body.nasional .baris.atasan .utama .peringkat li{flex:1}
+  body.nasional .baris.atasan .utama .atas .adegan{max-width:min(100%,440px)}
+  body.nasional .baris.atasan .utama .atas .panggung{flex:1;height:auto;min-height:280px}
 }
+.peringkat li{align-items:center}
+.peringkat li > span{min-width:0}
+.peringkat li > b{white-space:nowrap}
+.peringkat small{display:block;font-size:12px;line-height:1.4;color:var(--redup)}
