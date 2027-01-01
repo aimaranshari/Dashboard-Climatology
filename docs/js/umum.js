@@ -243,8 +243,8 @@ const HIASAN = {
   'tema-cuaca':`<circle cx="322" cy="34" r="22" fill="#ffd36b" fill-opacity=".85"/><g fill="#8fb7ee"><ellipse cx="280" cy="52" rx="58" ry="22"/><ellipse cx="248" cy="60" rx="34" ry="17"/><ellipse cx="318" cy="62" rx="36" ry="15"/></g><g stroke="#5ab0ff" stroke-width="4" stroke-linecap="round">${[[252,80,0],[282,82,.5],[312,80,.25],[267,84,.75],[297,84,.1]].map(([x,y,j]) => `<path class="an-hujan" style="--dx:-12px;--dy:30px;animation-delay:-${j}s" d="M${x} ${y}l-4 10"/>`).join('')}</g>`,
   'tema-api':`<defs><radialGradient id="n"><stop offset="0" stop-color="#ffd27a"/><stop offset=".45" stop-color="#ff7a1a" stop-opacity=".8"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient></defs><g fill="url(#n)" class="an-pijar"><circle cx="300" cy="70" r="60"/><circle cx="232" cy="92" r="30"/><circle cx="356" cy="36" r="24"/><circle cx="180" cy="48" r="12"/></g>`
 };
-function hero(judul, teks){
-  return `<div class="hero"><svg viewBox="0 0 400 120" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">${HIASAN[document.body.className] || ''}</svg><h1>${judul}</h1><p>${teks}</p></div>`;
+function hero(judul){
+  return `<div class="hero"><svg viewBox="0 0 400 120" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">${HIASAN[document.body.className] || ''}</svg><h1>${judul}</h1></div>`;
 }
 
 // ---------- seluruh Indonesia ----------
@@ -370,7 +370,7 @@ async function daftarNasional(kartu, {meta, ramalan, k, D, desimal, sat, warnaNi
 }
 
 async function mulai(halaman, gambar){
-  document.body.insertAdjacentHTML('afterbegin', `<header><div class="bar"><div class="judul"><i></i>Udara, Cuaca &amp; Titik Panas Indonesia</div>
+  document.body.insertAdjacentHTML('afterbegin', `<header><div class="bar"><div class="judul"><i></i>LANGIT</div>
     <nav>${HALAMAN.map(([u,n]) => `<a href="${u}" class="${u===halaman?'aktif':''}">${n}</a>`).join('')}</nav></div></header>`);
   const utama = document.querySelector('main');
   try{
