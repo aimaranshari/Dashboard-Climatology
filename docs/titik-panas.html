@@ -97,7 +97,7 @@ svg.api-satuan[viewBox="0 0 120 70"]{max-width:150px}
 <div class="baris atasan">
   <section class="kartu utama" id="kartu-titik"></section>
   <section class="kartu kartu-peta"><h2 id="judul-peta">Sebaran titik panas</h2>
-    <div id="peta" class="peta"></div><div class="redup" id="ket"></div></section>
+    <div id="peta" class="peta"></div><div class="redup" id="ket"></div><div class="skala-peta" id="ket-peta"></div></section>
 </div>
 <section class="kartu blok" id="bagian-strip"><h2>Ramalan titik panas 7 hari</h2><div class="strip" id="strip"></div></section>
 <div class="baris jalan" id="jalan">
@@ -197,32 +197,37 @@ function arahkan(){
   if (!lapisWilayah) return;
   peta.invalidateSize();
   const k = L.featureGroup(lapisWilayah.getLayers().filter(l => l.options.terpilih)).getBounds();
-  if (k.isValid()) peta.fitBounds(k, {padding:[24,24], animate:false});
+  if (k.isValid()) peta.fitBounds(k, {padding: document.body.classList.contains('nasional') ? [4,4] : [24,24], animate:false});
 }
-async function gambarPeta(meta, w, D){
+async function gambarPeta(meta, ramalan, w, D){
   peta ??= petaDasar('peta');
   const {dari, sampai} = rentang, ini = ++nomor;
   el('judul-peta').textContent = `Sebaran titik panas, ${namaRentang()}`;
   lapisWilayah?.remove(); lapis?.remove();
   const x = rangkum(D,K), harian = x ? x.nilai/x.hari : null, warnaWilayah = harian == null ? '#777' : intensitas(harian)[0];
+  const semua = w.nasional ? await nilaiWilayah(meta, ramalan, K, dari, sampai) : null; if (ini !== nomor) return;
   const isiTeks = !x ? 'tidak ada data' : `${fmt(x.nilai,0)} deteksi${satuHari() ? '' : ', rata-rata ' + fmt(harian) + ' per hari'}${x.ramal ? ' (termasuk ramalan)' : ''}`;
-  const dipilih = f => f.properties.wilayah === w.nama;
+  const dipilih = f => w.nasional || f.properties.wilayah === w.nama;
   lapisWilayah = L.geoJSON(PROVINSI, {
     renderer: kanvas,
     attribution:'Batas: <a href="https://github.com/ans-4175/peta-indonesia-geojson">peta-indonesia-geojson</a> (MIT)',
-    style: f => dipilih(f) ? {terpilih:true, color:'#ffe3bf', weight:2, fillColor:warnaWilayah, fillOpacity:.82}
+    style: f => w.nasional ? {terpilih:true, color:'#ffe3bf', weight:.7, fillColor: semua[f.properties.wilayah] ? intensitas(semua[f.properties.wilayah].rata)[0] : '#777', fillOpacity:.85}
+       : dipilih(f) ? {terpilih:true, color:'#ffe3bf', weight:2, fillColor:warnaWilayah, fillOpacity:.82}
                            : {color:'#a8624a', weight:.7, fillColor:'#000', fillOpacity:0},
     onEachFeature: (f,l) => { const n = f.properties.wilayah;
+      if (w.nasional) return popupWilayah(l, n, semua[n] ? `${fmt(semua[n].nilai,0)} deteksi` : 'tidak ada data');
       l.bindTooltip(n === w.nama ? `${n}: ${isiTeks}` : n, {sticky:true}).on('click', () => { const s = el('wilayah'); if (![...s.options].some(o => o.value === n)) return; s.value = n; s.onchange(); }); }
   }).addTo(peta);
+  peta.options.zoomSnap = w.nasional ? .25 : 1;
   arahkan();
+  el('ket-peta').innerHTML = w.nasional ? `<span>Deteksi per hari:</span>${INTENSITAS.map(i => `<span><i style="background:${i[0]}"></i>${i[1]}</span>`).join('')}` : '';
   lapis = L.layerGroup().addTo(peta);
   const dalam = pemeriksa(w.nama);
   // file baru menyimpan wilayah tiap titik; file lama disaring lewat batas peta
   // pengaman: titik yang jauh di luar kotak wilayah tidak ditampilkan (toleransi 0,3° untuk pantai dan pulau kecil)
   const batasW = L.featureGroup(lapisWilayah.getLayers().filter(l => l.options.terpilih)).getBounds();
   const dekat = p => batasW.isValid() && p[0] >= batasW.getSouth() - .3 && p[0] <= batasW.getNorth() + .3 && p[1] >= batasW.getWest() - .3 && p[1] <= batasW.getEast() + .3;
-  const milik = (d, i) => d.wilayah ? (k => p => p[i] === k && dekat(p))(d.wilayah.indexOf(w.nama)) : p => dalam(p[0],p[1]);
+  const milik = (d, i) => w.nasional ? () => true : d.wilayah ? (k => p => p[i] === k && dekat(p))(d.wilayah.indexOf(w.nama)) : p => dalam(p[0],p[1]);
   const catatan = teks => el('ket').textContent = teks;
   catatan('');
   if (dari > meta.akhir_titik || sampai < meta.awal_titik) return catatan('Lokasi titik tidak tersedia untuk tanggal ini.');
@@ -238,6 +243,8 @@ async function gambarPeta(meta, w, D){
       terang != null && `Suhu kecerahan: ${fmt(terang - 273.15)} °C`, letak(lat,lon)]), jarak).addTo(lapis);
     return;
   }
+  // peta nasional: titik hanya untuk rentang sampai 31 hari supaya tidak terlalu berat
+  if (w.nasional && selisih(dari, sampai) > 30) return;
   // bulan yang tercakup penuh memakai file tahunan; bulan yang terpotong memakai file harian
   const a = dari < meta.awal_titik ? meta.awal_titik : dari, b = sampai > meta.akhir_titik ? meta.akhir_titik : sampai;
   const petak = new Map();
@@ -347,13 +354,15 @@ mulai('titik-panas.html', async ({meta, ramalan, w, r}) => {
     const v = P.deret(K).map(x => Math.round(x.v)), ada = v.filter(x => x >= 1).length;
     donat('donat', [{name:'Ada titik panas', color:'#ee7420', value:ada}, {name:'Tidak ada', color:'#7c8f5a', value:v.length-ada}], v.length + ' hari');
   }
-  await gambarPeta(meta, w, P);
+  await gambarPeta(meta, ramalan, w, P);
   await grafikLain(P, w, r);
   await grafikRentang('ramal', w, r, K);
 
   const akhir = rentang.sampai; let awal = tambahHari(akhir,-364); if (awal < AWAL) awal = AWAL;
   const C = await dataWilayah(w, r, awal, akhir);
-  const tingkat = [['#4a1a18','0',{lt:.5}],['#7a3212','1–5',{gte:.5,lte:5}],['#b84a14','6–20',{gt:5,lte:20}],['#f07a22','21–50',{gt:20,lte:50}],['#ffc04d','51–100',{gt:50,lte:100}],['#fff0b0','> 100',{gt:100}]];
+  const kali = w.nasional ? 10 : 1;
+  const tingkat = [['#4a1a18','0',{lt:.5}], ...[['#7a3212',.5,5],['#b84a14',5,20],['#f07a22',20,50],['#ffc04d',50,100]].map(([c,a,z],i) =>
+    [c, `${fmt(i ? a*kali + 1 : 1,0)}–${fmt(z*kali,0)}`, i ? {gt:a*kali, lte:z*kali} : {gte:.5, lte:z*kali}]), ['#fff0b0', `> ${fmt(100*kali,0)}`, {gt:100*kali}]];
   grafik('kalender', {tooltip:{trigger:'item', formatter:p => `${tgl(p.value[0])}: ${fmt(p.value[1],0)} deteksi`},
     visualMap:{show:false, type:'piecewise', pieces:tingkat.map(t => ({...t[2], color:t[0]}))},
     calendar:{range:[awal,akhir], top:28, left:40, right:10, cellSize:['auto',22], splitLine:{lineStyle:{color:warna('utama'), opacity:.35}},
