@@ -110,14 +110,6 @@ function skala(v, angka){
 }
 
 // ---------- kartu AQI ----------
-function peringkat(D, deret, tertinggi){
-  const n = x => Math.round(x.v);
-  const urut = [...deret].sort((a,b) => (tertinggi ? n(b)-n(a) : n(a)-n(b)) || b.t.localeCompare(a.t));
-  const tiga = urut.slice(0,3), lain = urut.slice(3).filter(x => n(x) === n(tiga.at(-1))).length;
-  return `<div class="peringkat"><h3>${tertinggi ? '3 tertinggi' : '3 terendah'}</h3><ol>${tiga.map(x =>
-    `<li><span>${tgl(x.t)}${tandaRamalan(x)}<small>Polutan utama: ${D.polutan(x.t) ?? '–'}</small></span><b style="color:${warnaAqi(x.v)}">${fmt(x.v,0)}</b></li>`).join('')}</ol>${
-    lain ? `<div class="redup">+${fmt(lain,0)} tanggal lain bernilai ${fmt(n(tiga.at(-1)),0)}</div>` : ''}</div>`;
-}
 function kartuAqi(D){
   const a = rangkum(D,'aqi'), kartu = el('kartu-aqi');
   if (!a){ kartu.style.removeProperty('--aksen'); kartu.innerHTML = '<h2>AQI</h2><div class="besar">–</div><p class="redup">Data tidak tersedia.</p>'; return; }
@@ -134,7 +126,7 @@ function kartuAqi(D){
     ${satu ? `<p class="saran">${kategori(Math.round(a.nilai))[4]}</p>` : ''}
     ${skala(a.nilai, true)}
     ${a.hari < hari ? `<div class="redup">Data tersedia ${fmt(a.hari,0)} dari ${fmt(hari,0)} hari.</div>` : ''}</div>
-    ${satu ? '' : peringkat(D, deret, true) + peringkat(D, deret, false)}`;
+    ${satu ? '' : papanTanggal(D, 'aqi', 0, warnaAqi)}`;
 }
 
 function strip(D){
