@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kualitas Udara · Udara, Cuaca &amp; Titik Panas Indonesia</title>
+<title>Kualitas Udara · LANGIT</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="css/gaya.css">
 <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
@@ -94,7 +94,7 @@ button.ubin[aria-pressed=true]{border-color:var(--utama);background:var(--utama-
 </div>
 <script>
 const el = id => document.getElementById(id);
-el('hero').innerHTML = hero('Kualitas Udara', 'Seberapa bersih udara yang kita hirup, hari ini dan beberapa hari ke depan.');
+el('hero').innerHTML = hero('Kualitas Udara');
 const tandaRamalan = x => x && x.ramal ? ' <span class="tanda">ramalan</span>' : '';
 const acak = (a,b) => a + Math.random()*(b-a), batas = (v,a,b) => Math.max(a, Math.min(b,v));
 let peta, lapis;
