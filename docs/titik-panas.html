@@ -131,14 +131,6 @@ function adeganApi(v){
 }
 
 // ---------- kartu utama ----------
-function peringkat(deret, tertinggi){
-  const n = x => Math.round(x.v);
-  const urut = [...deret].sort((a,b) => (tertinggi ? n(b)-n(a) : n(a)-n(b)) || b.t.localeCompare(a.t));
-  const tiga = urut.slice(0,3), lain = urut.slice(3).filter(x => n(x) === n(tiga.at(-1))).length;
-  return `<div class="peringkat"><h3>${tertinggi ? '3 tertinggi' : '3 terendah'}</h3><ol>${tiga.map(x =>
-    `<li><span>${tgl(x.t)}${tandaRamalan(x)}</span><b style="color:#ffb02e">${fmt(x.v,0)}</b></li>`).join('')}</ol>${
-    lain ? `<div class="redup">+${fmt(lain,0)} tanggal lain bernilai ${fmt(n(tiga.at(-1)),0)}</div>` : ''}</div>`;
-}
 function kartuTitik(D){
   const a = rangkum(D,K), kartu = el('kartu-titik');
   if (!a){ kartu.innerHTML = '<h2>Titik panas</h2><div class="besar">–</div><p class="redup">Data tidak tersedia.</p>'; return; }
@@ -159,7 +151,7 @@ function kartuTitik(D){
       ? kotak('Peluang ada titik panas', fmt(p.v*100,0) + '%', 'menurut model')
       : kotak('Suhu kecerahan', kelvin == null ? '–' : fmt(kelvin - 273.15) + ' °C', 'rata-rata terbaca satelit') + kotak('Kekuatan api (FRP)', daya == null ? '–' : fmt(daya) + ' MW', 'rata-rata per deteksi')}</div>`}
     ${a.hari < hari ? `<div class="redup">Data tersedia ${fmt(a.hari,0)} dari ${fmt(hari,0)} hari.</div>` : ''}</div>
-    ${satu ? '' : peringkat(deret, true) + peringkat(deret, false)}`;
+    ${satu ? '' : papanTanggal(D, K, 0, () => '#ffb02e')}`;
 }
 function strip(D){
   el('bagian-strip').hidden = !rentang.bawaan;
@@ -328,12 +320,12 @@ async function grafikLain(P, w, r){
   gambar('g-satelit', SATELIT.map(([s,nama,c]) => ({name:nama, type:'line', showSymbol:false, smooth:.2, itemStyle:{color:c}, lineStyle:{width:2, color:c}, data:jumlahPer(t => banyak(s,t))})));
 
   const lain = () => { const [, nama, sat, awalan, ubah] = LAIN.find(l => l[0] === lainDipilih);
-    gambar('g-lain', [{name:`${nama} (${sat})`, type:'line', symbolSize:5, showSymbol:true, connectNulls:false, itemStyle:{color:'#ffb02e'}, lineStyle:{width:2},
-      data:rataPer(awalan, ubah).map(v => v == null ? null : Math.round(v*10)/10)}], {scale:true, rata:true}); };
+    gambar('g-lain', [{name:`${nama} (${sat})`, type:'bar', itemStyle:{color:'#ffb02e', borderRadius:[4,4,0,0]}, barMaxWidth:28,
+      data:rataPer(awalan, ubah).map(v => v == null ? null : Math.round(v*10)/10)}], {rata:true}); };
   el('pilih-var').innerHTML = LAIN.map(([k,nama,sat,awalan,ubah,ikon]) => {
     let j = 0, n = 0;
-    for (const t of P.hari) for (const [s] of SATELIT){ const v = P.nilai(awalan + s, t), b = P.nilai('jumlah_' + s, t); if (v && b && !v.ramal && b.v > 0){ j += v.v*b.v; n += b.v; } }
-    return `<button type="button" data-k="${k}" aria-pressed="${k === lainDipilih}"><svg viewBox="0 0 44 36" aria-hidden="true">${ikon}</svg><span>${nama}</span><b>${n ? fmt(ubah(j/n)) + ' ' + sat : '–'}</b></button>`; }).join('');
+    for (const t of D.hari) for (const [s] of SATELIT){ const v = catat(awalan + s, t), b = banyak(s,t); if (v != null && b > 0){ j += v*b; n += b; } }
+    return `<button type="button" data-k="${k}" aria-pressed="${k === lainDipilih}"><svg viewBox="0 0 44 36" aria-hidden="true">${ikon}</svg><span>${nama}</span><b>${n ? fmt(ubah(j/n)) + ' ' + sat : '–'}</b><small class="redup">${n ? 'rata-rata' : 'tidak ada deteksi'}, ${tgl(dari)} sampai ${tgl(rentang.sampai)}</small></button>`; }).join('');
   el('pilih-var').querySelectorAll('button').forEach(b => b.onclick = () => {
     lainDipilih = b.dataset.k;
     el('pilih-var').querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b));
