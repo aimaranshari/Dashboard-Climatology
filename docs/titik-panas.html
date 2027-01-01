@@ -40,8 +40,6 @@ canvas.efek{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-
 .peringkat li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--garis)}
 .kartu-peta{display:flex;flex-direction:column}
 #peta{flex:1;min-height:480px;height:auto}
-.deret{display:grid;grid-template-columns:repeat(auto-fit,minmax(146px,1fr));gap:10px}
-.hari{text-align:center;border:1px solid var(--garis);border-radius:14px;padding:12px}
 .adegan{width:100%;height:auto;display:block;margin:8px 0 6px}
 .angka-ramal{font-size:40px;font-weight:800;line-height:1.1}
 .legenda{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;font-size:13px;margin-top:10px}
@@ -53,9 +51,7 @@ svg.api-satuan[viewBox="0 0 120 70"]{max-width:150px}
 .atas > p{margin:0}
 .nyala{animation:nyala 1.2s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:50% 100%}
 @keyframes nyala{from{transform:scale(.92,.9)}to{transform:scale(1.04,1.08)}}
-#ket{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
-#ket .legenda{justify-content:flex-start;margin:0;color:var(--teks)}
-#ket .legenda i.bulat{border-radius:50%;width:13px;height:13px;box-sizing:border-box}
+#ket:not(:empty){margin-top:10px;text-align:center}
 .dua-kotak{display:flex;gap:10px;width:100%;max-width:520px;margin-top:8px}
 .kotak{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid var(--garis);border-radius:14px;padding:12px;text-align:center}
 .kotak span{font-size:13px;font-weight:700}
@@ -98,7 +94,7 @@ svg.api-satuan[viewBox="0 0 120 70"]{max-width:150px}
   <section class="kartu kartu-peta"><h2 id="judul-peta">Sebaran titik panas</h2>
     <div id="peta" class="peta"></div><div class="redup" id="ket"></div></section>
 </div>
-<section class="kartu blok" id="bagian-strip"><h2>Ramalan titik panas 7 hari</h2><div class="deret" id="strip"></div></section>
+<section class="kartu blok" id="bagian-strip"><h2>Ramalan titik panas 7 hari</h2><div class="strip" id="strip"></div></section>
 <div class="baris jalan" id="jalan">
   <section class="kartu"><h2>Perjalanan titik panas</h2><div id="ramal" class="grafik"></div></section>
   <section class="kartu" id="bagian-donat"><h2>Hari dengan titik panas</h2><div id="donat" class="grafik" style="height:300px"></div></section>
@@ -173,15 +169,21 @@ function kartuTitik(D){
   const a = rangkum(D,K), kartu = el('kartu-titik');
   if (!a){ kartu.innerHTML = '<h2>Titik panas</h2><div class="besar">–</div><p class="redup">Data tidak tersedia.</p>'; return; }
   const satu = satuHari(), hari = selisih(rentang.dari, rentang.sampai) + 1, deret = D.deret(K);
-  const frp = SATELIT.flatMap(s => D.deret('frp_rata_' + s[0]).map(x => x.v)), daya = rerata(frp);
+  // rata-rata per deteksi: nilai harian tiap satelit ditimbang banyaknya deteksi
+  const perDeteksi = awalan => { let jumlah = 0, banyak = 0;
+    for (const [s] of SATELIT) for (const t of D.hari){
+      const x = D.nilai(awalan + s, t), n = D.nilai('jumlah_' + s, t);
+      if (x && n && !x.ramal && n.v > 0){ jumlah += x.v*n.v; banyak += n.v; }
+    } return banyak ? jumlah/banyak : null; };
+  const daya = perDeteksi('frp_rata_'), kelvin = perDeteksi('bright_ti4_rata_');
   const p = satu && a.ramal ? D.nilai('peluang_titik_panas', rentang.dari) : null;
   const kotak = (judul, isi, ket) => `<div class="kotak"><span>${judul}</span><b>${isi}</b><small>${ket}</small></div>`;
   kartu.innerHTML = `<div class="atas"><h2>${satu ? 'Titik panas' : 'Total titik panas'}${tandaRamalan(a)}</h2>
     <div class="besar">${fmt(a.nilai,0)}</div><div class="ket">deteksi, rata-rata antarsatelit</div>
     ${panggung(a.nilai)}
-    ${a.nilai < .5 && satu && !p ? '' : `<div class="dua-kotak">${satu
-      ? (p ? kotak('Peluang ada titik panas', fmt(p.v*100,0) + '%', 'menurut model') : kotak('Kekuatan api (FRP)', daya == null ? '–' : fmt(daya) + ' MW', 'rata-rata per deteksi'))
-      : kotak('Rata-rata per hari', fmt(a.nilai/a.hari), `dari ${fmt(a.hari,0)} hari`) + kotak('Kekuatan api (FRP)', daya == null ? '–' : fmt(daya) + ' MW', 'rata-rata per deteksi')}</div>`}
+    ${a.nilai < .5 && satu && !p ? '' : `<div class="dua-kotak">${p
+      ? kotak('Peluang ada titik panas', fmt(p.v*100,0) + '%', 'menurut model')
+      : kotak('Suhu kecerahan', kelvin == null ? '–' : fmt(kelvin - 273.15) + ' °C', 'rata-rata terbaca satelit') + kotak('Kekuatan api (FRP)', daya == null ? '–' : fmt(daya) + ' MW', 'rata-rata per deteksi')}</div>`}
     ${a.hari < hari ? `<div class="redup">Data tersedia ${fmt(a.hari,0)} dari ${fmt(hari,0)} hari.</div>` : ''}</div>
     ${satu ? '' : peringkat(deret, true) + peringkat(deret, false)}`;
 }
@@ -194,6 +196,7 @@ function strip(D){
 
 // ---------- peta: wilayah diwarnai menurut banyaknya titik, titik diwarnai menurut keyakinan ----------
 let peta, lapisWilayah, lapis, nomor = 0;
+const kanvas = L.canvas({tolerance:7});     // area sentuh diperlebar untuk layar HP
 // uji titik di dalam batas wilayah (koordinat GeoJSON: [bujur, lintang])
 function pemeriksa(nama){
   const bidang = PROVINSI.features.filter(f => f.properties.wilayah === nama)
@@ -215,7 +218,7 @@ const intensitas = v => v <= 0 ? INTENSITAS[0] : INTENSITAS.slice(1).find(x => v
 const YAKIN = {l:['Rendah (low)','#ffe94a','#140404',4], n:['Sedang (nominal)','#ff9d1e','#140404',4.5], h:['Tinggi (high)','#ff2d2d','#ffffff',5], '?':['Tidak diketahui','#cfc6c0','#140404',4]};
 const tingkatYakin = v => { const c = String(v ?? '').toLowerCase(); return c !== 'nan' && 'lnh'.includes(c[0] || ' ') ? c[0] : '?'; };
 const urutanYakin = {'?':0, l:1, n:2, h:3};
-const bulatan = (lat,lon,k) => L.circleMarker([lat,lon], {radius:YAKIN[k][3], color:YAKIN[k][2], weight:1.2, fillColor:YAKIN[k][1], fillOpacity:1});
+const bulatan = (lat,lon,k,r) => L.circleMarker([lat,lon], {renderer:kanvas, radius:r, color:YAKIN[k][2], weight:1.2, fillColor:YAKIN[k][1], fillOpacity:1});
 function arahkan(){
   if (!lapisWilayah) return;
   peta.invalidateSize();
@@ -231,6 +234,7 @@ async function gambarPeta(meta, w, D){
   const isiTeks = !x ? 'tidak ada data' : `${fmt(x.nilai,0)} deteksi${satuHari() ? '' : ', rata-rata ' + fmt(harian) + ' per hari'}${x.ramal ? ' (termasuk ramalan)' : ''}`;
   const dipilih = f => f.properties.wilayah === w.nama;
   lapisWilayah = L.geoJSON(PROVINSI, {
+    renderer: kanvas,
     attribution:'Batas: <a href="https://github.com/ans-4175/peta-indonesia-geojson">peta-indonesia-geojson</a> (MIT)',
     style: f => dipilih(f) ? {terpilih:true, color:'#ffe3bf', weight:2, fillColor:warnaWilayah, fillOpacity:.82}
                            : {color:'#a8624a', weight:.7, fillColor:'#000', fillOpacity:0},
@@ -240,20 +244,32 @@ async function gambarPeta(meta, w, D){
   arahkan();
   lapis = L.layerGroup().addTo(peta);
   const dalam = pemeriksa(w.nama);
-  const legenda = (catatan, adaTitik, tanpaYakin) => el('ket').innerHTML =
-    `<span class="legenda"><b>Warna wilayah (deteksi per hari):</b>${INTENSITAS.map(i => `<span><i style="background:${i[0]}"></i>${i[1]}</span>`).join('')}</span>` +
-    (adaTitik ? `<span class="legenda"><b>Warna titik (keyakinan):</b>${(tanpaYakin ? ['?'] : ['l','n','h']).map(k => `<span><i class="bulat" style="background:${YAKIN[k][1]};border:2px solid ${YAKIN[k][2]}"></i>${YAKIN[k][0]}</span>`).join('')}</span>` : '');
-  if (dari > meta.akhir_titik || sampai < meta.awal_titik) return legenda('Tanggal ini tidak punya titik tercatat. Warna wilayah berasal dari ramalan jika tersedia, karena ramalan tidak memuat lokasi titik.', false);
+  // file baru menyimpan wilayah tiap titik; file lama disaring lewat batas peta
+  // pengaman: titik yang jauh di luar kotak wilayah tidak ditampilkan (toleransi 0,3° untuk pantai dan pulau kecil)
+  const batasW = L.featureGroup(lapisWilayah.getLayers().filter(l => l.options.terpilih)).getBounds();
+  const dekat = p => batasW.isValid() && p[0] >= batasW.getSouth() - .3 && p[0] <= batasW.getNorth() + .3 && p[1] >= batasW.getWest() - .3 && p[1] <= batasW.getEast() + .3;
+  const milik = (d, i) => d.wilayah ? (k => p => p[i] === k && dekat(p))(d.wilayah.indexOf(w.nama)) : p => dalam(p[0],p[1]);
+  const catatan = teks => el('ket').textContent = teks;
+  catatan('');
+  if (dari > meta.akhir_titik || sampai < meta.awal_titik) return catatan('Lokasi titik tidak tersedia untuk tanggal ini.');
+  const jarak = {autoPanPaddingTopLeft:[52,12], autoPanPaddingBottomRight:[12,12], maxWidth:240};   // jangan tertutup tombol zoom
+  const rincian = (judul, baris) => `<b>${judul}</b><br>${baris.filter(Boolean).join('<br>')}`;
+  const letak = (lat,lon) => `Lokasi: ${fmt(Math.abs(lat),3)}° ${lat < 0 ? 'LS' : 'LU'}, ${fmt(lon,3)}° BT`;
   if (dari >= meta.awal_terkini){                       // 7 hari terakhir: tampilkan titik asli
     const d = await ambil('titik/terkini.json'); if (ini !== nomor) return;
-    const t = d.data.filter(p => p[2] >= dari && p[2] <= sampai && dalam(p[0],p[1])).map(p => [...p.slice(0,5), tingkatYakin(p[5])]).sort((a,b) => urutanYakin[a[5]] - urutanYakin[b[5]]);
-    for (const [lat,lon,tg,sat,frp,k] of t) bulatan(lat,lon,k).bindPopup(`${tgl(tg)}<br>${sat}<br>FRP: ${fmt(frp)} MW<br>Keyakinan: ${YAKIN[k][0]}`).addTo(lapis);
-    return legenda(`Satu titik = satu deteksi (semua satelit, ${fmt(t.length,0)} di wilayah ini). Klik titik untuk rincian.`, true, t.length > 0 && t.every(p => p[5] === '?'));
+    const punya = milik(d, 6);
+    const t = d.data.filter(p => p[2] >= dari && p[2] <= sampai && punya(p)).map(p => [...p.slice(0,5), tingkatYakin(p[5]), p[7]]).sort((a,b) => urutanYakin[a[5]] - urutanYakin[b[5]]);
+    for (const [lat,lon,tg,sat,frp,k,terang] of t) bulatan(lat,lon,k,YAKIN[k][3]).bindPopup(rincian(tgl(tg), [
+      `Keyakinan: ${YAKIN[k][0]}`, `Satelit: ${sat}`, frp != null && `Kekuatan api: ${fmt(frp)} MW`,
+      terang != null && `Suhu kecerahan: ${fmt(terang - 273.15)} °C`, letak(lat,lon)]), jarak).addTo(lapis);
+    return;
   }
   // bulan yang tercakup penuh memakai file tahunan; bulan yang terpotong memakai file harian
   const a = dari < meta.awal_titik ? meta.awal_titik : dari, b = sampai > meta.akhir_titik ? meta.akhir_titik : sampai;
-  const kasar = selisih(a,b) > 366, ukuran = kasar ? .25 : .1, petak = new Map();
-  const tambah = (lat,lon,n,yakin) => { const k = (Math.floor(lat/ukuran)+.5)*ukuran + ',' + (Math.floor(lon/ukuran)+.5)*ukuran + ',' + tingkatYakin(yakin); petak.set(k, (petak.get(k)||0)+n); };
+  const petak = new Map();
+  const tambah = p => { const [lat,lon,,n,yakin,,frp] = p, y = tingkatYakin(yakin), kunci = Math.floor(lat/.1) + ',' + Math.floor(lon/.1) + ',' + y;
+    let s = petak.get(kunci); if (!s) petak.set(kunci, s = {y, n:0, lat:0, lon:0, frp:0, nf:0});
+    s.n += n; s.lat += lat*n; s.lon += lon*n; if (frp != null){ s.frp += frp*n; s.nf += n; } };
   const tugas = [];
   for (const th of tahunAntara(a,b)){
     const penuh = new Set();
@@ -261,19 +277,19 @@ async function gambarPeta(meta, w, D){
       const x = `${th}-${String(bl).padStart(2,'0')}`, m = x + '-01', z = akhirBulan(th,bl);
       if (z < a || m > b) continue;
       if (m >= a && z <= b) penuh.add(bl);
-      else tugas.push(ambil(`titik/${x}.json`, true).then(d => d?.data.forEach(p => { const t = `${x}-${String(p[2]).padStart(2,'0')}`; if (t >= a && t <= b) tambah(p[0],p[1],p[3],p[4]); })));
+      else tugas.push(ambil(`titik/${x}.json`, true).then(d => { if (!d) return; const punya = milik(d, 5);
+        d.data.forEach(p => { const t = `${x}-${String(p[2]).padStart(2,'0')}`; if (t >= a && t <= b && punya(p)) tambah(p); }); }));
     }
-    if (penuh.size) tugas.push(ambil(`titik/${th}.json`, true).then(d => d?.data.forEach(p => { if (penuh.has(p[2])) tambah(p[0],p[1],p[3],p[4]); })));
+    if (penuh.size) tugas.push(ambil(`titik/${th}.json`, true).then(d => { if (!d) return; const punya = milik(d, 5);
+      d.data.forEach(p => { if (penuh.has(p[2]) && punya(p)) tambah(p); }); }));
   }
   await Promise.all(tugas); if (ini !== nomor) return;
-  const geser = {l:-.28, n:0, h:.28, '?':0};
-  const posisi = (lat,lon,y) => [[0,geser[y]],[0,0],[.35,.35],[.35,-.35],[-.35,.35],[-.35,-.35]]
-    .map(([a,b]) => [lat + a*ukuran, lon + b*ukuran]).find(p => dalam(...p));
-  const daftar = [...petak].map(([k,n]) => { const [lat,lon,y] = k.split(','); return [posisi(+lat,+lon,y), y, n]; }).filter(x => x[0]).sort((p,q) => urutanYakin[p[1]] - urutanYakin[q[1]]);
-             // digeser sedikit agar tiga tingkat di satu petak tetap terlihat
-  for (const [p,y,n] of daftar) bulatan(p[0], p[1], y).bindTooltip(`${YAKIN[y][0]}: ${fmt(n,1)} deteksi`).addTo(lapis);
-  const tanpa = daftar.length > 0 && daftar.every(p => p[1] === '?');
-  legenda(`Satu titik = petak sekitar ${kasar ? 28 : 11} km yang punya deteksi.` + (tanpa ? ' Data titik lama belum menyimpan keyakinan: jalankan ulang notebook 04 lalu unggah folder data.' : ''), daftar.length > 0, tanpa);
+  // titik besar digambar lebih dulu supaya yang kecil tetap bisa diklik
+  for (const s of [...petak.values()].sort((p,q) => q.n - p.n)){
+    const lat = s.lat/s.n, lon = s.lon/s.n;
+    bulatan(lat, lon, s.y, Math.min(13, 3 + Math.sqrt(s.n)*.8)).bindPopup(rincian(`${fmt(s.n,1)} deteksi`, [
+      `Keyakinan: ${YAKIN[s.y][0]}`, s.nf > 0 && `Rata-rata kekuatan api: ${fmt(s.frp/s.nf)} MW`, `Waktu: ${namaRentang()}`, letak(lat,lon)]), jarak).addTo(lapis);
+  }
 }
 
 // ---------- karakter deteksi (hanya data tercatat, semua satelit) ----------
