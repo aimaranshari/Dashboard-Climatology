@@ -89,7 +89,7 @@ canvas.efek{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-
 
 <div class="baris atasan">
   <section class="kartu utama" id="kartu-hujan"></section>
-  <section class="kartu kartu-peta"><h2 id="judul-peta">Peta curah hujan</h2><div id="peta" class="peta"></div></section>
+  <section class="kartu kartu-peta"><h2 id="judul-peta">Peta curah hujan</h2><div id="peta" class="peta"></div><div class="skala-peta" id="ket-peta"></div></section>
 </div>
 <section class="kartu blok" id="bagian-strip"><h2>Ramalan hujan 7 hari</h2><div class="strip" id="strip"></div></section>
 <div class="baris jalan" id="jalan">
@@ -219,33 +219,34 @@ function rintikPeta(){
 async function gambarPeta(meta, ramalan, w){
   const {dari, sampai} = rentang;
   el('judul-peta').textContent = `${satuHari() ? 'Curah hujan' : 'Total curah hujan'} ${w.nama}, ${satuHari() ? tgl(dari) : 'rentang terpilih'}`;
-  const tahun = (await Promise.all(tahunAntara(dari,sampai).map(t => ambil(`ringkasan/${t}.json`, true)))).filter(Boolean);
+  const semua = await nilaiWilayah(meta, ramalan, 'precipitation_sum', dari, sampai);
   const total = {}, rata = {};
-  for (const x of meta.wilayah){
-    const nilai = new Map();
-    for (const d of tahun) d.tanggal.forEach((t,i) => { const v = d.wilayah[x.nama]?.precipitation_sum[i]; if (v != null && t >= dari && t <= sampai) nilai.set(t,v); });
-    const rr = ramalan[x.nama]?.precipitation_sum;
-    rr?.tanggal.forEach((t,i) => { if (!nilai.has(t) && t > rr.data_sampai && t >= dari && t <= sampai && t <= BATAS && rr.harian[i] != null) nilai.set(t, rr.harian[i]); });
-    if (nilai.size){ total[x.nama] = jumlahkan([...nilai.values()]); rata[x.nama] = rerata([...nilai.values()]); }
-  }
+  for (const [n,x] of Object.entries(semua)){ total[n] = x.nilai; rata[n] = x.rata; }
+  // peta nasional: warna tiap provinsi mengikuti rata-rata curah hujan per hari
+  const TINGKAT = [['#4a5d80','tidak hujan',.5],['#6fa8dc','0,5–5 mm',5],['#4a8fe0','5–10 mm',10],['#2f6fd8','10–20 mm',20],['#2250b8','20–50 mm',50],['#7b4fd0','> 50 mm',Infinity]];
+  const warnaHujan = n => rata[n] == null ? '#777' : TINGKAT.find(x => rata[n] < x[2])[0];
   if (!peta){
     peta = petaDasar('peta');
     kanvas = document.createElement('canvas'); kanvas.className = 'rintik'; kanvas.setAttribute('aria-hidden','true'); el('peta').appendChild(kanvas);
   }
   lapis?.remove();
-  const dipilih = f => f.properties.wilayah === w.nama;
+  const dipilih = f => w.nasional || f.properties.wilayah === w.nama;
   lapis = L.geoJSON(PROVINSI, {
     attribution:'Batas: <a href="https://github.com/ans-4175/peta-indonesia-geojson">peta-indonesia-geojson</a> (MIT)',
-    style: f => dipilih(f) ? {color:'#fff', weight:2, fillColor: total[w.nama] == null ? '#999' : '#2a6fd0', fillOpacity:.6}
+    style: f => dipilih(f) ? {color:'#fff', weight: w.nasional ? .7 : 2, fillColor: w.nasional ? warnaHujan(f.properties.wilayah) : total[w.nama] == null ? '#999' : '#2a6fd0', fillOpacity: w.nasional ? .85 : .6}
                            : {color:'#6f8fc0', weight:.7, fillColor:'#000', fillOpacity:0},
     onEachFeature: (f,l) => { const n = f.properties.wilayah, v = total[n];
-      l.bindTooltip(`${n}: ${v == null ? 'tidak ada data' : fmt(v) + ' mm'}`, {sticky:true})
+      const isi = v == null ? 'tidak ada data' : fmt(v) + ' mm';
+      if (w.nasional) return popupWilayah(l, n, isi);
+      l.bindTooltip(`${n}: ${isi}`, {sticky:true})
        .on('click', () => { const s = el('wilayah'); if (![...s.options].some(o => o.value === n)) return; s.value = n; s.onchange(); }); }
   }).addTo(peta);
   const terpilih = lapis.getLayers().filter(l => dipilih(l.feature));
   const bidang = L.featureGroup(terpilih).getBounds();
-  if (bidang.isValid()){ peta.invalidateSize(); peta.fitBounds(bidang, {padding:[24,24], animate:false}); }
-  hujanPeta = {mm: rata[w.nama] ?? null, lapisan:terpilih};
+  peta.options.zoomSnap = w.nasional ? .25 : 1;
+  if (bidang.isValid()){ peta.invalidateSize(); peta.fitBounds(bidang, {padding:w.nasional ? [4,4] : [24,24], animate:false}); }
+  el('ket-peta').innerHTML = w.nasional ? `<span>Rata-rata per hari:</span>${TINGKAT.map(x => `<span><i style="background:${x[0]}"></i>${x[1]}</span>`).join('')}` : '';
+  hujanPeta = {mm: w.nasional ? (Object.keys(rata).length ? rerata(Object.values(rata)) : null) : rata[w.nama] ?? null, lapisan:terpilih};
   rintikPeta();
 }
 
