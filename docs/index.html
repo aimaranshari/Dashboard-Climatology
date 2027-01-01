@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ringkasan · Udara, Cuaca &amp; Titik Panas Indonesia</title>
+<title>Ringkasan · LANGIT</title>
 <link rel="stylesheet" href="css/gaya.css">
 <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
 <script src="js/umum.js"></script>
@@ -46,7 +46,7 @@
 <section class="kartu" id="bagian-strip"><h2>Ramalan 7 hari</h2><div class="strip" id="strip"></div></section>
 <script>
 const el = id => document.getElementById(id);
-el('hero').innerHTML = hero('Ringkasan', 'Kualitas udara, cuaca, dan titik panas dalam satu layar.');
+el('hero').innerHTML = hero('Ringkasan');
 const tandaRamal = s => s?.ramal ? ' <span class="tanda">ramalan</span>' : '';
 // Ilustrasi satu hari: langit mengikuti hujan, kabut mengikuti AQI, api mengikuti titik panas
 function adegan(aqi, mm, titik){
