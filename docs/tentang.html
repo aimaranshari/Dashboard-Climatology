@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tentang Data · Udara, Cuaca &amp; Titik Panas Indonesia</title>
+<title>Tentang Data · LANGIT</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="css/gaya.css">
 <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
@@ -38,7 +38,7 @@
 <section class="kartu"><h2>Galat pada data uji</h2><p class="redup">MAE untuk nilai harian; RMSE untuk curah hujan, titik panas, dan peluang (skala 0 sampai 1). Makin kecil makin baik.</p><div class="gulir" id="eval"></div></section>
 <section class="kartu"><h2>Kota yang mewakili</h2><div class="gulir" id="kota"></div></section>
 <script>
-document.getElementById('hero').innerHTML = hero('Tentang Data', 'Sumber, cara meramal, dan keterbatasannya.');
+document.getElementById('hero').innerHTML = hero('Tentang Data');
 mulai('tentang.html', async ({meta}) => {
   const sd = meta.data_sampai;
   document.getElementById('sampai-data').textContent = `Data sampai: udara ${tgl(sd.udara)}, cuaca ${tgl(sd.cuaca)}, titik panas ${tgl(sd.titik_panas)}. Ramalan sampai ${tgl(BATAS)}.`;
