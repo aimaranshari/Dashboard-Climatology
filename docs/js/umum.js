@@ -199,6 +199,50 @@ function hero(judul, teks){
   return `<div class="hero"><svg viewBox="0 0 400 120" preserveAspectRatio="xMaxYMid meet" aria-hidden="true">${HIASAN[document.body.className] || ''}</svg><h1>${judul}</h1><p>${teks}</p></div>`;
 }
 
+// ---------- seluruh Indonesia ----------
+const NASIONAL = 'Indonesia';
+// ramalan nasional = gabungan ramalan tiap wilayah (titik panas dijumlah, yang lain dirata-rata)
+function ramalanNasional(ramalan, meta){
+  const semua = meta.wilayah.map(w => ramalan[w.nama]).filter(Boolean), hasil = {};
+  const terbanyak = a => { const n = new Map(); a.forEach(x => n.set(x, (n.get(x) || 0) + 1)); return [...n].sort((p,q) => q[1]-p[1])[0]?.[0] ?? null; };
+  for (const k of new Set(semua.flatMap(Object.keys))){
+    if (k === 'peluang_titik_panas') continue;      // untuk seluruh Indonesia peluangnya tidak bermakna
+    const ada = semua.map(r => r[k]).filter(Boolean), nilai = new Map(), polutan = new Map();
+    for (const x of ada) x.tanggal.forEach((t,i) => {
+      if (x.harian[i] == null) return;
+      (nilai.get(t) ?? nilai.set(t, []).get(t)).push(x.harian[i]);
+      if (x.polutan_utama) (polutan.get(t) ?? polutan.set(t, []).get(t)).push(x.polutan_utama[i]);
+    });
+    const tanggal = [...nilai.keys()].filter(t => nilai.get(t).length === ada.length).sort();
+    hasil[k] = {tanggal, harian: tanggal.map(t => k === 'jumlah_titik_panas' ? jumlahkan(nilai.get(t)) : rerata(nilai.get(t))),
+      data_sampai: ada.map(x => x.data_sampai).filter(Boolean).sort()[0]};
+    if (k === 'aqi') hasil[k].polutan_utama = tanggal.map(t => terbanyak(polutan.get(t) ?? []));
+  }
+  return hasil;
+}
+// nilai tiap wilayah pada satu rentang: {nama: {nilai, hari, rata}}
+async function nilaiWilayah(meta, ramalan, k, dari, sampai){
+  const tahun = (await Promise.all(tahunAntara(dari,sampai).map(t => ambil(`ringkasan/${t}.json`, true)))).filter(Boolean);
+  const hasil = {};
+  for (const x of meta.wilayah){
+    const nilai = new Map();
+    for (const d of tahun){ const v = d.wilayah[x.nama]?.[k]; v && d.tanggal.forEach((t,i) => { if (v[i] != null && t >= dari && t <= sampai) nilai.set(t, v[i]); }); }
+    const r = ramalan[x.nama], rr = r?.[k], batasData = k === 'aqi' ? r?.pm2_5_mean?.data_sampai : rr?.data_sampai;
+    rr?.tanggal.forEach((t,i) => { if (!nilai.has(t) && t > batasData && t >= dari && t <= sampai && t <= BATAS && rr.harian[i] != null) nilai.set(t, rr.harian[i]); });
+    if (nilai.size){ const a = [...nilai.values()], rata = rerata(a);
+      hasil[x.nama] = {nilai: k === 'aqi' ? rata : jumlahkan(a), rata, hari:a.length}; }
+  }
+  return hasil;
+}
+// klik wilayah di peta nasional: tampilkan angkanya dulu, dengan tombol untuk membuka wilayah itu
+function popupWilayah(lapisan, nama, isi){
+  const d = document.createElement('div');
+  d.innerHTML = `<b>${nama}</b><br>${isi}<br><button type="button" class="buka">Lihat wilayah ini</button>`;
+  if (![...document.getElementById('wilayah').options].some(o => o.value === nama)) d.querySelector('button').remove();   // wilayah tanpa data
+  else d.querySelector('button').onclick = () => { const s = document.getElementById('wilayah'); s.value = nama; s.onchange(); window.scrollTo({top:0, behavior:'smooth'}); };
+  lapisan.bindPopup(d, {autoPanPaddingTopLeft:[52,12], autoPanPaddingBottomRight:[12,12]});
+}
+
 async function mulai(halaman, gambar){
   document.body.insertAdjacentHTML('afterbegin', `<header><div class="bar"><div class="judul"><i></i>Udara, Cuaca &amp; Titik Panas Indonesia</div>
     <nav>${HALAMAN.map(([u,n]) => `<a href="${u}" class="${u===halaman?'aktif':''}">${n}</a>`).join('')}</nav></div></header>`);
@@ -223,17 +267,20 @@ async function mulai(halaman, gambar){
     }
     const pilih = document.getElementById('wilayah');
     if (pilih){
-      pilih.innerHTML = meta.wilayah.map(w => `<option>${w.nama}</option>`).join('');
-      let lama; try{ lama = localStorage.getItem('wilayah'); }catch(e){}
-      if (meta.wilayah.some(w => w.nama === lama)) pilih.value = lama;
+      // 'Indonesia' hanya ada bila notebook 04 sudah membuat data gabungannya
+      const nama = [...(meta.nasional ? [NASIONAL] : []), ...meta.wilayah.map(w => w.nama)];
+      pilih.innerHTML = nama.map(n => `<option>${n}</option>`).join('');
+      let lama; try{ lama = localStorage.getItem('wilayah2'); }catch(e){}
+      if (nama.includes(lama)) pilih.value = lama;
     }
     bacaRentang();
     let antre = Promise.resolve();
     const ulang = () => antre = antre.then(async () => {
-      const w = pilih ? meta.wilayah.find(x => x.nama === pilih.value) : null;
-      if (w){ try{ localStorage.setItem('wilayah', w.nama); }catch(e){} }
+      const w = !pilih ? null : pilih.value === NASIONAL ? {nama:NASIONAL, slug:'indonesia', nasional:true} : meta.wilayah.find(x => x.nama === pilih.value);
+      if (w){ try{ localStorage.setItem('wilayah2', w.nama); }catch(e){} }
+      document.body.classList.toggle('nasional', !!w?.nasional);
       utama.classList.add('memuat');
-      await gambar({meta, ramalan, w, r: w ? (ramalan[w.nama] || {}) : null});
+      await gambar({meta, ramalan, w, r: !w ? null : w.nasional ? ramalanNasional(ramalan, meta) : (ramalan[w.nama] || {})});
       utama.classList.remove('memuat');
     }).catch(galat);
     if (filter){
