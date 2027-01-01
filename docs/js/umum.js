@@ -269,8 +269,8 @@ function ramalanNasional(ramalan, meta){
   }
   return hasil;
 }
-// nilai tiap wilayah pada satu rentang: {nama: {nilai, hari, rata}}
-async function nilaiWilayah(meta, ramalan, k, dari, sampai){
+// nilai harian tiap wilayah pada satu rentang: {nama: Map(tanggal -> nilai)}
+async function harianWilayah(meta, ramalan, k, dari, sampai){
   const tahun = (await Promise.all(tahunAntara(dari,sampai).map(t => ambil(`ringkasan/${t}.json`, true)))).filter(Boolean);
   const hasil = {};
   for (const x of meta.wilayah){
@@ -278,8 +278,16 @@ async function nilaiWilayah(meta, ramalan, k, dari, sampai){
     for (const d of tahun){ const v = d.wilayah[x.nama]?.[k]; v && d.tanggal.forEach((t,i) => { if (v[i] != null && t >= dari && t <= sampai) nilai.set(t, v[i]); }); }
     const r = ramalan[x.nama], rr = r?.[k], batasData = k === 'aqi' ? r?.pm2_5_mean?.data_sampai : rr?.data_sampai;
     rr?.tanggal.forEach((t,i) => { if (!nilai.has(t) && t > batasData && t >= dari && t <= sampai && t <= BATAS && rr.harian[i] != null) nilai.set(t, rr.harian[i]); });
-    if (nilai.size){ const a = [...nilai.values()], rata = rerata(a);
-      hasil[x.nama] = {nilai: k === 'aqi' ? rata : jumlahkan(a), rata, hari:a.length, basah:hariBasah(a.map(v => ({v})))}; }
+    if (nilai.size) hasil[x.nama] = nilai;
+  }
+  return hasil;
+}
+// nilai tiap wilayah pada satu rentang: {nama: {nilai, hari, rata, basah}}
+async function nilaiWilayah(meta, ramalan, k, dari, sampai){
+  const hasil = {};
+  for (const [nama, peta] of Object.entries(await harianWilayah(meta, ramalan, k, dari, sampai))){
+    const a = [...peta.values()], rata = rerata(a);
+    hasil[nama] = {nilai: k === 'aqi' ? rata : jumlahkan(a), rata, hari:a.length, basah:hariBasah(a.map(v => ({v})))};
   }
   return hasil;
 }
@@ -290,6 +298,49 @@ function popupWilayah(lapisan, nama, isi){
   if (![...document.getElementById('wilayah').options].some(o => o.value === nama)) d.querySelector('button').remove();   // wilayah tanpa data
   else d.querySelector('button').onclick = () => { const s = document.getElementById('wilayah'); s.value = nama; s.onchange(); window.scrollTo({top:0, behavior:'smooth'}); };
   lapisan.bindPopup(d, {autoPanPaddingTopLeft:[52,12], autoPanPaddingBottomRight:[12,12]});
+}
+
+// polutan utama tiap wilayah (yang paling sering muncul pada tanggal pilihan)
+async function polutanWilayah(meta, ramalan, nama){
+  const hasil = {};
+  await Promise.all(nama.map(async n => {
+    const w = meta.wilayah.find(x => x.nama === n);
+    const D = await dataWilayah(w, ramalan[n] || {}, rentang.dari, rentang.sampai);
+    const hitung = new Map();
+    D.deret('aqi').forEach(x => { const p = D.polutan(x.t); if (p) hitung.set(p, (hitung.get(p) || 0) + 1); });
+    hasil[n] = [...hitung].sort((a,b) => b[1]-a[1])[0]?.[0] ?? '–';
+  }));
+  return hasil;
+}
+// ---------- daftar tertinggi dan terendah di halaman topik (pilihan Indonesia) ----------
+// Satu tanggal: tiga wilayah. Rentang: tiga tanggal, disertai wilayah tertinggi/terendah pada tanggal itu.
+async function daftarNasional(kartu, {meta, ramalan, k, D, desimal, sat, warnaNilai}){
+  const bulat = v => Number(v.toFixed(desimal));
+  const urutkan = (a, angka, tinggi, seri) => [...a].sort((p,q) => (tinggi ? angka(q)-angka(p) : angka(p)-angka(q)) || seri(p,q)).slice(0,3);
+  // wilayah bernilai sama: titik panas terendah (sering banyak yang nol) dipilih acak, lainnya menurut abjad
+  const wilayah = (isi, tinggi) => urutkan(isi.map(([nama,v]) => ({nama, v, acak:Math.random()})), x => bulat(x.v), tinggi,
+    k === 'jumlah_titik_panas' && !tinggi ? (p,q) => p.acak - q.acak : (p,q) => p.nama.localeCompare(q.nama));
+  const harian = await harianWilayah(meta, ramalan, k, rentang.dari, rentang.sampai);
+  let blok;
+  if (satuHari()){
+    const isi = Object.entries(harian).map(([n,m]) => [n, m.get(rentang.dari)]);
+    const pilihan = [true,false].map(t => wilayah(isi, t));
+    const polutan = k === 'aqi' ? await polutanWilayah(meta, ramalan, [...new Set(pilihan.flat().map(x => x.nama))]) : null;
+    blok = pilihan.map((daftar,i) => [i ? '3 wilayah terendah' : '3 wilayah tertinggi',
+      daftar.map(x => ({nama:x.nama, sub: polutan ? `Polutan utama: ${polutan[x.nama]}` : '', v:x.v}))]);
+  } else {
+    const deret = D.deret(k).filter(x => x.t >= rentang.dari && x.t <= rentang.sampai);
+    blok = [true,false].map(tinggi => [tinggi ? '3 tanggal tertinggi' : '3 tanggal terendah',
+      urutkan(deret, x => bulat(x.v), tinggi, (p,q) => q.t.localeCompare(p.t)).map(x => {
+        const ujung = wilayah(Object.entries(harian).filter(([,m]) => m.has(x.t)).map(([n,m]) => [n, m.get(x.t)]), tinggi)[0];
+        const sub = [k === 'aqi' ? `Polutan utama: ${D.polutan(x.t) ?? '–'}` : '',
+          ujung ? `${tinggi ? 'Tertinggi' : 'Terendah'}: ${ujung.nama} (${fmt(ujung.v,desimal)}${sat})` : ''].filter(Boolean);
+        return {nama: tgl(x.t) + (x.ramal ? ' <span class="tanda">ramalan</span>' : ''), sub: sub.join('<br>'), v:x.v};
+      })]);
+  }
+  kartu.querySelectorAll('.peringkat').forEach(e => e.remove());
+  kartu.insertAdjacentHTML('beforeend', blok.map(([judul,daftar]) => `<div class="peringkat"><h3>${judul}</h3><ol>${daftar.map(x =>
+    `<li><span>${x.nama}${x.sub ? `<small>${x.sub}</small>` : ''}</span><b style="color:${warnaNilai(x.v)}">${fmt(x.v,desimal)}${sat}</b></li>`).join('')}</ol></div>`).join(''));
 }
 
 async function mulai(halaman, gambar){
