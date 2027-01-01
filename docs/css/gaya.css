@@ -144,6 +144,14 @@ button.buka{margin-top:6px;padding:4px 12px;font-size:12px}
   .papan .urut{display:none}
   .papan .kpl{font-size:11px}
 }
+/* tabel tanggal: kolom lebih sedikit, huruf tetap besar */
+.papan.harian section{flex:none}
+.papan.harian .brs{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+.papan.harian.tiga .brs{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,.7fr)}
+.papan.harian .brs > :not(:first-child){text-align:center}
+.papan.harian .brs:not(.kpl){flex:none;min-height:52px;font-size:15px}
+.papan.harian b{font-size:21px}
+.papan.harian .kpl{font-size:12px}
 .peringkat li{align-items:center}
 .peringkat li > span{min-width:0}
 .peringkat li > b{white-space:nowrap}
