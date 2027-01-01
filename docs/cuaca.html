@@ -40,8 +40,6 @@ canvas.efek{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-
 .peringkat li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--garis)}
 .kartu-peta{display:flex;flex-direction:column}
 #peta{flex:1;min-height:480px;height:auto}
-.deret{display:grid;grid-template-columns:repeat(auto-fit,minmax(146px,1fr));gap:10px}
-.hari{text-align:center;border:1px solid var(--garis);border-radius:14px;padding:12px}
 .adegan{width:100%;height:auto;display:block;margin:8px 0 6px}
 .angka-ramal{font-size:40px;font-weight:800;line-height:1.1}
 .legenda{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;font-size:13px;margin-top:10px}
@@ -93,7 +91,7 @@ canvas.efek{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-
   <section class="kartu utama" id="kartu-hujan"></section>
   <section class="kartu kartu-peta"><h2 id="judul-peta">Peta curah hujan</h2><div id="peta" class="peta"></div></section>
 </div>
-<section class="kartu blok" id="bagian-strip"><h2>Ramalan hujan 7 hari</h2><div class="deret" id="strip"></div></section>
+<section class="kartu blok" id="bagian-strip"><h2>Ramalan hujan 7 hari</h2><div class="strip" id="strip"></div></section>
 <div class="baris jalan" id="jalan">
   <section class="kartu"><h2>Perjalanan curah hujan (mm)</h2><div id="perjalanan" class="grafik"></div></section>
   <section class="kartu" id="bagian-donat"><h2>Hari hujan dan kering</h2><div id="donat" class="grafik" style="height:300px"></div></section>
