@@ -107,18 +107,6 @@ function wilayahTeratas(nilai, kunci, desimal, tertinggi){
   const seri = kunci === 'jumlah_titik_panas' && !tertinggi ? (a,b) => a.acak - b.acak : (a,b) => a.nama.localeCompare(b.nama);
   return tiga(isi, x => Number(x.v.toFixed(desimal)), tertinggi, seri);
 }
-// polutan utama tiap wilayah (yang paling sering muncul pada tanggal pilihan)
-async function polutanWilayah(meta, ramalan, nama){
-  const hasil = {};
-  await Promise.all(nama.map(async n => {
-    const w = meta.wilayah.find(x => x.nama === n);
-    const D = await dataWilayah(w, ramalan[n] || {}, rentang.dari, rentang.sampai);
-    const hitung = new Map();
-    D.deret('aqi').forEach(x => { const p = D.polutan(x.t); if (p) hitung.set(p, (hitung.get(p) || 0) + 1); });
-    hasil[n] = [...hitung].sort((a,b) => b[1]-a[1])[0]?.[0] ?? '–';
-  }));
-  return hasil;
-}
 async function kartu(D, W, meta, ramalan){
   const satu = satuHari(), jumlahHari = selisih(rentang.dari, rentang.sampai) + 1;
   let peringkatAqi = null, polutan = {};
