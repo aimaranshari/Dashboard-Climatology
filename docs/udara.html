@@ -37,7 +37,8 @@ canvas.efek{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-
 .peringkat{text-align:left;margin-top:16px}
 .peringkat h3{font-size:14px;margin:0 0 6px;color:var(--redup)}
 .peringkat ol{list-style:none;margin:0;padding:0}
-.peringkat li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--garis)}
+.peringkat li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--garis)}
+.peringkat small{display:block;font-size:12px;color:var(--redup)}
 .kartu-peta{display:flex;flex-direction:column}
 #peta{flex:1;min-height:480px;height:auto}
 .adegan{width:100%;height:auto;display:block;margin:8px 0 6px}
@@ -56,7 +57,11 @@ canvas.efek{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-
 .ubin .skala .pita{height:7px}
 .ubin .skala .pita b{top:-3px;height:13px;font-size:0}
 .ubin .banding{width:120px;height:120px;margin:6px 0 2px}
-.kendali{height:52px;display:flex;align-items:center;margin:0}
+.kartu-peta #peta{position:relative}
+.partikel-peta{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:450}
+button.ubin{border-radius:14px;background:transparent;color:var(--teks);font:inherit;line-height:inherit}
+button.ubin:hover{color:var(--teks)}
+button.ubin[aria-pressed=true]{border-color:var(--utama);background:var(--utama-muda);box-shadow:0 0 0 1px var(--utama)}
 </style>
 </head>
 <body class="tema-udara">
@@ -79,12 +84,12 @@ canvas.efek{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-
 <div class="baris polusi">
   <section class="kartu"><h2 id="judul-partikel">Partikel: PM2.5 dan PM10</h2>
     <div class="petak" id="angka-pm"></div>
-    <div class="kendali"></div>
+    <div class="redup" style="text-align:center">PM2.5 dan PM10 rerata (µg/m³)</div>
     <div id="pm" class="grafik" style="height:280px"></div>
   </section>
   <section class="kartu"><h2 id="judul-gas">Gas polutan</h2>
     <div class="petak" id="gas"></div>
-    <div class="pilihan kendali"><select id="var" aria-label="Gas polutan"></select></div>
+    <div class="redup" id="judul-grafik-gas" style="text-align:center"></div>
     <div id="ramal" class="grafik" style="height:280px"></div>
   </section>
 </div>
@@ -135,32 +140,31 @@ function animasi(){
 }
 
 // ---------- kartu AQI ----------
-function peringkat(deret, tertinggi){
+function peringkat(D, deret, tertinggi){
   const n = x => Math.round(x.v);
   const urut = [...deret].sort((a,b) => (tertinggi ? n(b)-n(a) : n(a)-n(b)) || b.t.localeCompare(a.t));
   const tiga = urut.slice(0,3), lain = urut.slice(3).filter(x => n(x) === n(tiga.at(-1))).length;
   return `<div class="peringkat"><h3>${tertinggi ? '3 tertinggi' : '3 terendah'}</h3><ol>${tiga.map(x =>
-    `<li><span>${tgl(x.t)}${tandaRamalan(x)}</span><b style="color:${warnaAqi(x.v)}">${fmt(x.v,0)}</b></li>`).join('')}</ol>${
+    `<li><span>${tgl(x.t)}${tandaRamalan(x)}<small>Polutan utama: ${D.polutan(x.t) ?? '–'}</small></span><b style="color:${warnaAqi(x.v)}">${fmt(x.v,0)}</b></li>`).join('')}</ol>${
     lain ? `<div class="redup">+${fmt(lain,0)} tanggal lain bernilai ${fmt(n(tiga.at(-1)),0)}</div>` : ''}</div>`;
 }
 function kartuAqi(D){
   const a = rangkum(D,'aqi'), kartu = el('kartu-aqi');
   if (!a){ kartu.style.removeProperty('--aksen'); kartu.innerHTML = '<h2>AQI</h2><div class="besar">–</div><p class="redup">Data tidak tersedia.</p>'; return; }
-  const deret = D.deret('aqi'), satu = satuHari(), hitung = new Map();
-  deret.forEach(d => { const p = D.polutan(d.t); if (p) hitung.set(p, (hitung.get(p) || 0) + 1); });
-  const [nama, kali] = [...hitung].sort((x,y) => y[1]-x[1])[0] ?? ['–',0];
+  const deret = D.deret('aqi'), satu = satuHari();
+  const nama = D.polutan(rentang.dari) ?? '–';
   const hari = selisih(rentang.dari, rentang.sampai) + 1;
   kartu.style.setProperty('--aksen', warnaAqi(a.nilai));
   kartu.innerHTML = `<div class="atas"><canvas class="efek" aria-hidden="true"></canvas>
     <h2>${satu ? 'AQI' : 'AQI rata-rata'}${tandaRamalan(a)}</h2>
     <div class="besar" title="${kategori(Math.round(a.nilai))[1]}">${fmt(a.nilai,0)}</div>
     <div class="cap" style="background:${kategori(Math.round(a.nilai))[2]};color:${kategori(Math.round(a.nilai))[3]}">${kategori(Math.round(a.nilai))[1]}</div>
-    <div class="ket">${satu ? `Polutan utama: ${nama}` : `Polutan utama terbanyak: ${nama} (${fmt(kali,0)} hari)`}</div>
-    ${satu ? adegan(a.nilai) : ''}
-    <p class="saran">${kategori(Math.round(a.nilai))[4]}</p>
+    ${satu ? `<div class="ket">Polutan utama: ${nama}</div>` : ''}
+    ${adegan(a.nilai)}
+    ${satu ? `<p class="saran">${kategori(Math.round(a.nilai))[4]}</p>` : ''}
     ${skala(a.nilai, true)}
     ${a.hari < hari ? `<div class="redup">Data tersedia ${fmt(a.hari,0)} dari ${fmt(hari,0)} hari.</div>` : ''}</div>
-    ${satu ? '' : peringkat(deret, true) + peringkat(deret, false)}`;
+    ${satu ? '' : peringkat(D, deret, true) + peringkat(D, deret, false)}`;
   isiAwan(kartu.querySelector('canvas'), [{jumlah:batas(Math.round(a.nilai*.9),12,280), warna:warnaAqi(a.nilai), rMin:1, rMax:3}]);
 }
 
@@ -184,6 +188,48 @@ function strip(D){
     return `<div class="hari"><b>${tgl(t).replace(/ \d{4}$/,'')}</b>${adegan(v)}<div class="angka-ramal"${v == null ? '' : ` style="color:${warnaAqi(v)}"`}>${fmt(v,0)}</div><div class="redup">AQI · ${v == null ? '–' : D.polutan(t) ?? '–'}</div></div>`; }).join('');
 }
 
+// ---------- partikel dan angin yang bergerak di dalam wilayah terpilih ----------
+let kanvasPeta, bingkaiPeta, udaraPeta = {aqi:null, lapisan:[]};
+function gerakPeta(){
+  const {aqi, lapisan} = udaraPeta, kanvas = kanvasPeta, g = kanvas.getContext('2d');
+  let jalur, kotak, butir = [];
+  const susun = () => {
+    const w = kanvas.clientWidth, h = kanvas.clientHeight, dpr = devicePixelRatio || 1;
+    kanvas.width = Math.round(w*dpr); kanvas.height = Math.round(h*dpr); g.setTransform(dpr,0,0,dpr,0,0);
+    jalur = new Path2D(); const titik = [];
+    const jelajah = a => { if (!a.length) return; if (a[0].lat === undefined) return a.forEach(jelajah);
+      a.forEach((ll,i) => { const q = peta.latLngToContainerPoint(ll); titik.push(q); i ? jalur.lineTo(q.x,q.y) : jalur.moveTo(q.x,q.y); }); jalur.closePath(); };
+    lapisan.forEach(l => jelajah(l.getLatLngs()));
+    const xs = titik.map(q => q.x), ys = titik.map(q => q.y);
+    kotak = {x:Math.max(0,Math.min(...xs)), y:Math.max(0,Math.min(...ys))};
+    kotak.w = Math.min(w,Math.max(...xs)) - kotak.x; kotak.h = Math.min(h,Math.max(...ys)) - kotak.y;
+    // jumlah partikel mengikuti AQI dan luas yang tampak
+    const n = aqi == null || !(kotak.w > 0 && kotak.h > 0) ? 0 : Math.round(batas(aqi*2.2, 60, 520) * batas(kotak.w*kotak.h/150000, .4, 1.5));
+    butir = Array.from({length:n}, () => ({x:Math.random(), y:Math.random(), r:acak(1.2,3), f:acak(0,6.28), laju:acak(9,30)}));
+  };
+  const gambar = ms => {
+    const w = kanvas.clientWidth, h = kanvas.clientHeight, t = ms/1000;
+    g.clearRect(0,0,w,h);
+    if (butir.length){
+      g.save(); g.clip(jalur, 'evenodd');
+      // wilayah berwarna terang memakai partikel gelap, wilayah gelap memakai partikel putih
+      g.fillStyle = aqi <= 150 ? '#26331f' : '#ffffff';
+      for (const b of butir){
+        const x = kotak.x + (b.x*kotak.w + t*b.laju + Math.sin(t*.7 + b.f)*9) % kotak.w;
+        const y = kotak.y + ((b.y*kotak.h + Math.sin(t*.6 + b.f*2)*10 - t*3) % kotak.h + kotak.h) % kotak.h;
+        g.globalAlpha = .55; g.beginPath(); g.arc(x, y, b.r, 0, 6.29); g.fill();
+      }
+      g.translate(kotak.x, kotak.y); hembusan(g, kotak.w, kotak.h, t, '#ffffff', .95);
+      g.translate(0, kotak.h*.12); hembusan(g, kotak.w, kotak.h, t + 2.3, '#ffffff', .8);
+      g.restore();
+    }
+    if (!diam.matches) bingkaiPeta = requestAnimationFrame(gambar);
+  };
+  const ulang = () => { cancelAnimationFrame(bingkaiPeta); susun(); bingkaiPeta = requestAnimationFrame(gambar); };
+  peta.off('move zoom resize').on('move zoom resize', ulang);
+  ulang();
+}
+
 // ---------- peta: hanya wilayah terpilih yang diwarnai ----------
 async function gambarPeta(meta, ramalan, w){
   const {dari, sampai} = rentang;
@@ -197,12 +243,15 @@ async function gambarPeta(meta, ramalan, w){
     rr?.aqi?.tanggal.forEach((t,i) => { if (!nilai.has(t) && t > rr.pm2_5_mean.data_sampai && t >= dari && t <= sampai && t <= BATAS) nilai.set(t, rr.aqi.harian[i]); });
     if (nilai.size) aqi[x.nama] = Math.round(rerata([...nilai.values()]));
   }
-  peta ??= petaDasar('peta');
+  if (!peta){
+    peta = petaDasar('peta');
+    kanvasPeta = document.createElement('canvas'); kanvasPeta.className = 'partikel-peta'; kanvasPeta.setAttribute('aria-hidden','true'); el('peta').appendChild(kanvasPeta);
+  }
   lapis?.remove();
   const dipilih = f => f.properties.wilayah === w.nama;
   lapis = L.geoJSON(PROVINSI, {
     attribution:'Batas: <a href="https://github.com/ans-4175/peta-indonesia-geojson">peta-indonesia-geojson</a> (MIT)',
-    style: f => dipilih(f) ? {color:'#fff', weight:2, fillColor: aqi[w.nama] == null ? '#999' : kategori(aqi[w.nama])[2], fillOpacity:.8}
+    style: f => dipilih(f) ? {color:'#fff', weight:2, fillColor: aqi[w.nama] == null ? '#999' : kategori(aqi[w.nama])[2], fillOpacity:.75}
                            : {color:'#6fa8a8', weight:.7, fillColor:'#000', fillOpacity:0},
     onEachFeature: (f,l) => { const n = f.properties.wilayah, v = aqi[n];
       l.bindTooltip(`${n}: ${v == null ? 'tidak ada data' : 'AQI ' + v + ', ' + kategori(v)[1]}`, {sticky:true})
@@ -210,6 +259,8 @@ async function gambarPeta(meta, ramalan, w){
   }).addTo(peta);
   const kotak = L.featureGroup(lapis.getLayers().filter(l => dipilih(l.feature))).getBounds();
   if (kotak.isValid()){ peta.invalidateSize(); peta.fitBounds(kotak, {padding:[24,24], animate:false}); }
+  udaraPeta = {aqi: aqi[w.nama] ?? null, lapisan: lapis.getLayers().filter(l => dipilih(l.feature))};
+  gerakPeta();
 }
 
 // ---------- partikel ----------
@@ -222,11 +273,11 @@ function partikel(D){
       `<svg class="banding" viewBox="0 0 120 120" role="img" aria-label="Ukuran ${n} dibanding penampang rambut"><circle cx="60" cy="60" r="56" fill="#ffffff0d" stroke="#9fcbcb" stroke-width="1.5" stroke-dasharray="4 4"/><circle class="an-apung" cx="60" cy="60" r="${jari}" fill="${c}"/></svg><div class="redup">${ukuran}<br>Lingkaran putus-putus: rambut ±70 µm</div>`)).join('');
 }
 // satu bentuk ubin untuk semua polutan
-function ubin(judul, x, tambahan){
-  return `<div class="ubin"><div class="nama">${judul}${tandaRamalan(x)}</div>
+function ubin(judul, x, tambahan, kunci){
+  return `<${kunci ? `button type="button" data-k="${kunci}" aria-pressed="${kunci === gasDipilih}"` : 'div'} class="ubin"><div class="nama">${judul}${tandaRamalan(x)}</div>
     <b${x ? ` style="color:${warnaAqi(x.sub)}"` : ''}>${x ? x.sub : '–'}</b>
     ${x ? `<div class="kat" style="color:${warnaAqi(x.sub)}">${kategori(x.sub)[1]}</div>${skala(x.sub)}` : ''}
-    <div class="redup">${x ? fmt(x.kons) + ' µg/m³' : 'tidak ada data'}</div>${tambahan}</div>`;
+    <div class="redup">${x ? fmt(x.kons) + ' µg/m³' : 'tidak ada data'}</div>${tambahan}</${kunci ? 'button' : 'div'}>`;
 }
 async function grafikPartikel(w, r){
   let dari = selisih(rentang.dari, rentang.sampai) < 13 ? tambahHari(rentang.sampai,-29) : rentang.dari, sampai = rentang.bawaan ? BATAS : rentang.sampai;
@@ -254,20 +305,25 @@ const GAS = {
   'NO\u2082':['Nitrogen dioksida','Knalpot kendaraan dan pembangkit','<path d="M8 28v-8l6-2 5-8h16l6 8 7 2v8z" fill="#8fd3e8"/><circle cx="17" cy="29" r="5" fill="#123"/><circle cx="38" cy="29" r="5" fill="#123"/><circle class="an-geser" cx="6" cy="30" r="3" fill="#b9c4c9"/><circle class="an-cipratan" cx="3" cy="25" r="2.5" fill="#b9c4c9"/>'],
   'SO\u2082':['Sulfur dioksida','Pembakaran batu bara dan letusan gunung api','<path d="M8 36V20l10 6v-6l10 6v-6l10 6V8h8v28z" fill="#9fb4bd"/><circle class="an-bara" style="--dx:8px;--naik:-7px" cx="40" cy="6" r="3" fill="#cfd8dc"/><circle class="an-bara" style="--dx:10px;--naik:-9px;animation-delay:-.8s" cx="40" cy="6" r="2.5" fill="#cfd8dc"/>']
 };
-function gas(D){
+let gasDipilih = 'ozone_8jam_max';
+function gas(D, w, r){
   el('judul-gas').textContent = 'Gas polutan' + (satuHari() ? '' : ' (rata-rata)');
   el('gas').innerHTML = AQI_POLUTAN.slice(2).map(p => { const x = nilaiPolutan(D,p), [nama, asal, ikon] = GAS[p[0]];
-    return ubin(`<svg viewBox="0 0 56 40" aria-hidden="true">${ikon}</svg>${nama.replace('Karbon monoksida','CO').replace('Nitrogen dioksida','NO\u2082').replace('Sulfur dioksida','SO\u2082').replace('Ozon','Ozon (O\u2083)')}`, x, `<div class="redup">${asal}</div>`); }).join('');
+    return ubin(`<svg viewBox="0 0 56 40" aria-hidden="true">${ikon}</svg>${nama.replace('Karbon monoksida','CO').replace('Nitrogen dioksida','NO\u2082').replace('Sulfur dioksida','SO\u2082').replace('Ozon','Ozon (O\u2083)')}`, x, `<div class="redup">${asal}</div>`, p[1]); }).join('');
+  el('gas').querySelectorAll('button').forEach(b => b.onclick = () => {
+    gasDipilih = b.dataset.k;
+    el('gas').querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b));
+    el('judul-grafik-gas').textContent = label(gasDipilih);
+    grafikRentang('ramal', w, r, gasDipilih);
+  });
+  el('judul-grafik-gas').textContent = label(gasDipilih);
 }
 
 mulai('udara.html', async ({meta, ramalan, w, r}) => {
-  const s = el('var');
-  if (!s.options.length) s.innerHTML = ['ozone_8jam_max','carbon_monoxide_8jam_max','nitrogen_dioxide_max','sulphur_dioxide_max'].map(k => `<option value="${k}">${label(k)}</option>`).join('');
-  s.onchange = () => grafikRentang('ramal', w, r, s.value);
   const D = await dataWilayah(w, r, rentang.dari, rentang.bawaan ? BATAS : rentang.sampai);
   // pada mode terkini D memuat hari ramalan, kartu dan polutan hanya memakai tanggal pilihan
   const P = {...D, deret: k => D.deret(k).filter(x => x.t <= rentang.sampai)};
-  kartuAqi(P); strip(D); partikel(P); gas(P); animasi();
+  kartuAqi(P); strip(D); partikel(P); gas(P, w, r); animasi();
 
   const donatTampil = !satuHari();
   el('bagian-donat').hidden = !donatTampil;
@@ -277,7 +333,7 @@ mulai('udara.html', async ({meta, ramalan, w, r}) => {
     donat('donat', KATEGORI.map(x => ({name:x[1], color:x[2], value:nilai.filter(v => kategori(Math.round(v)) === x).length})), nilai.length + ' hari');
   }
   await gambarPeta(meta, ramalan, w);
-  await grafikRentang('aqi', w, r, 'aqi'); await grafikPartikel(w, r); await s.onchange();
+  await grafikRentang('aqi', w, r, 'aqi'); await grafikPartikel(w, r); await grafikRentang('ramal', w, r, gasDipilih);
 
   const akhir = rentang.sampai; let awal = tambahHari(akhir,-364); if (awal < AWAL) awal = AWAL;
   const K = await dataWilayah(w, r, awal, akhir);
