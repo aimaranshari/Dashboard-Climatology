@@ -113,14 +113,36 @@ body.nasional .panggung{min-height:250px;flex:none;height:280px}
 .skala-peta i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 button.buka{margin-top:6px;padding:4px 12px;font-size:12px}
 @media (min-width:860px){
-  /* kartu selebar halaman: angka dan ilustrasi di kiri, dua daftar mengisi penuh tinggi di kanan */
-  body.nasional .baris.atasan .utama:has(.peringkat){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto;column-gap:28px;row-gap:18px}
-  body.nasional .baris.atasan .utama:has(.peringkat) > .atas{grid-column:1;grid-row:1 / span 2;min-width:0}
-  body.nasional .baris.atasan .utama .peringkat{grid-column:2;margin:0;display:flex;flex-direction:column;min-width:0}
-  body.nasional .baris.atasan .utama .peringkat ol{flex:1;display:flex;flex-direction:column}
-  body.nasional .baris.atasan .utama .peringkat li{flex:1}
+  /* kartu selebar halaman: angka dan ilustrasi di kiri, dua tabel mengisi tinggi di kanan */
+  body.nasional .baris.atasan .utama:has(.papan){display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);column-gap:24px}
+  body.nasional .baris.atasan .utama:has(.papan) > .atas{min-width:0}
+  body.nasional .baris.atasan .utama > .papan{margin-top:0}
   body.nasional .baris.atasan .utama .atas .adegan{max-width:min(100%,440px)}
   body.nasional .baris.atasan .utama .atas .panggung{flex:1;height:auto;min-height:280px}
+}
+/* dua tabel: tertinggi dan terendah */
+.papan{display:flex;flex-direction:column;gap:14px;min-width:0;text-align:left;margin-top:14px;container-type:inline-size}
+.papan section{flex:1;display:flex;flex-direction:column;border:1px solid var(--garis);border-radius:16px;background:var(--isian);padding:12px 16px 6px}
+.papan h3{margin:0 0 8px;font-size:18px}
+.papan .brs{display:grid;column-gap:12px;align-items:center}
+.papan.wilayah .brs{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr)}
+.papan.wilayah.tiga .brs{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,.7fr)}
+.papan.tanggal .brs{grid-template-columns:minmax(0,1.1fr) minmax(0,1.7fr) minmax(0,.9fr) minmax(0,.9fr)}
+.papan .brs:not(.kpl){flex:1;border-top:1px solid var(--garis);padding:9px 0;font-size:17px;line-height:1.35}
+.papan .brs > :not(:first-child){text-align:center}
+.papan .kpl{font-size:13px;font-weight:600;color:var(--redup);padding-bottom:6px}
+.papan.wilayah .brs > div:first-child{display:flex;align-items:center;gap:10px;min-width:0}
+.papan .urut{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--utama-muda);font-size:14px;font-weight:700}
+.papan b{font-size:24px;line-height:1.2;white-space:nowrap}
+.papan b i{font-style:normal;font-size:13px;font-weight:600;color:var(--redup);margin-left:3px}
+.papan small{display:block;font-size:13px;color:var(--redup)}
+@container (max-width:520px){
+  .papan .brs{column-gap:6px}
+  .papan .brs:not(.kpl){font-size:14px}
+  .papan b{font-size:18px}
+  .papan b i{display:block;font-size:11px;margin:0}
+  .papan .urut{display:none}
+  .papan .kpl{font-size:11px}
 }
 .peringkat li{align-items:center}
 .peringkat li > span{min-width:0}
