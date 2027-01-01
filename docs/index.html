@@ -24,7 +24,7 @@
 .ramal small{font-size:16px;font-weight:600}
 .ramal.hujan{color:#5aa9ff}.ramal.api{color:#ff8a3d}
 .kartu.utama{display:flex;flex-direction:column}
-.atas{display:flex;flex-direction:column;container-type:inline-size}
+.atas{flex:1;display:flex;flex-direction:column;container-type:inline-size}
 .atas .besar{font-size:min(104px,21cqw)}
 .atas .besar.panjang{font-size:min(96px,17cqw)}
 .atas .besar small{font-size:clamp(15px,7cqw,22px)}
@@ -95,12 +95,6 @@ function daftar(judul, isi){
   return `<div class="peringkat"><h3>${judul}</h3><ol>${baris}</ol></div>`;
 }
 const tiga = (deret, angka, tertinggi, seri) => [...deret].sort((a,b) => (tertinggi ? angka(b)-angka(a) : angka(a)-angka(b)) || seri(a,b)).slice(0,3);
-function peringkatTanggal(D, kunci, deret, desimal, sat, tertinggi){
-  const urut = tiga(deret, x => Number(x.v.toFixed(desimal)), tertinggi, (a,b) => b.t.localeCompare(a.t));
-  return daftar(tertinggi ? '3 tertinggi' : '3 terendah', urut.map(x => ({
-    nama: tgl(x.t) + tandaRamal(x), sub: kunci === 'aqi' ? `Polutan utama: ${D.polutan(x.t) ?? '–'}` : '',
-    nilai: fmt(x.v,desimal) + sat, warna: kunci === 'aqi' ? warnaAqi(x.v) : ''})));
-}
 function wilayahTeratas(nilai, kunci, desimal, tertinggi){
   let isi = Object.entries(nilai).map(([nama,x]) => ({nama, v:x.nilai, acak:Math.random()}));
   // titik panas terendah: banyak wilayah bernilai sama, jadi tiga di antaranya dipilih acak
@@ -122,7 +116,7 @@ async function kartu(D, W, meta, ramalan){
       daftarnya = [true,false].map((tinggi,i) => daftar(tinggi ? '3 wilayah tertinggi' : '3 wilayah terendah',
         (kunci === 'aqi' ? peringkatAqi[i] : wilayahTeratas(W[kunci], kunci, desimal, tinggi)).map(y => ({nama:y.nama,
           sub: kunci === 'aqi' ? `Polutan utama: ${polutan[y.nama]}` : '', nilai: fmt(y.v,desimal) + sat, warna: kunci === 'aqi' ? warnaAqi(y.v) : ''})))).join('');
-    } else if (!satu) daftarnya = peringkatTanggal(D, kunci, deret, desimal, sat, true) + peringkatTanggal(D, kunci, deret, desimal, sat, false);
+    } else if (!satu) daftarnya = papanTanggal(D, kunci, desimal, kunci === 'aqi' ? warnaAqi : kunci === 'precipitation_sum' ? () => '#5aa9ff' : () => '#ff8a3d');
     if (!x) return `<div class="kartu utama ${kelas}"><div class="atas"><h2>${judul}</h2><div class="besar">–</div><p class="redup">Data tidak tersedia.</p></div>${daftarnya}</div>`;
     let ket, gambar;
     if (kunci === 'aqi'){
@@ -147,7 +141,7 @@ async function kartu(D, W, meta, ramalan){
     kotak('aqi', 'udara', 'Kualitas udara', 0, '') +
     kotak('precipitation_sum', 'hujan', 'Curah hujan', 1, ' mm') +
     kotak('jumlah_titik_panas', 'api', 'Titik panas', 1, ' deteksi');
-  el('kartu').classList.toggle('berdaftar', !!W || !satu);
+  el('kartu').classList.toggle('berdaftar', !!W);
 }
 mulai('index.html', async ({meta, ramalan, w, r}) => {
   const D = await dataWilayah(w, r, rentang.dari, rentang.bawaan ? BATAS : rentang.sampai);
