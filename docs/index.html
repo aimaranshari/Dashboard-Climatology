@@ -17,6 +17,7 @@
 .peringkat{text-align:left;margin-top:18px}
 .peringkat h3{font-size:14px;margin:0 0 6px;color:var(--redup)}
 .peringkat ol{list-style:none;margin:0;padding:0}
+.peringkat li b{white-space:nowrap}
 .peringkat li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--garis)}
 .adegan{width:100%;height:auto;display:block;margin:8px 0 6px}
 .ramal{font-size:36px;font-weight:800;line-height:1.1;margin-top:12px}
@@ -173,7 +174,19 @@ function animasi(){
   };
   bingkai = requestAnimationFrame(gambar);
 }
-function kartu(D){
+// tiga wilayah teratas atau terbawah
+function peringkatWilayah(nilai, desimal, sat, tertinggi){
+  const bulat = x => Number(x[1].toFixed(desimal));
+  const urut = Object.entries(nilai).map(([n,x]) => [n, x.nilai]).sort((a,b) => (tertinggi ? bulat(b)-bulat(a) : bulat(a)-bulat(b)) || a[0].localeCompare(b[0]));
+  if (!urut.length) return '';
+  const judul = tertinggi ? '3 wilayah tertinggi' : '3 wilayah terendah';
+  const nol = !tertinggi && sat === ' deteksi' ? urut.filter(x => bulat(x) === 0).length : 0;
+  if (nol > 3) return `<div class="peringkat"><h3>${judul}</h3><ol><li><span>${fmt(nol,0)} wilayah tanpa deteksi</span><b>0</b></li></ol></div>`;
+  const tiga = urut.slice(0,3), lain = urut.slice(3).filter(x => bulat(x) === bulat(tiga.at(-1))).length;
+  return `<div class="peringkat"><h3>${judul}</h3><ol>${tiga.map(x => `<li><span>${x[0]}</span><b>${fmt(x[1],desimal)}${sat}</b></li>`).join('')}</ol>${
+    lain ? `<div class="redup">+${fmt(lain,0)} wilayah lain bernilai ${fmt(bulat(tiga.at(-1)),desimal)}${sat}</div>` : ''}</div>`;
+}
+function kartu(D, W){
   const satu = satuHari(), jumlahHari = selisih(rentang.dari, rentang.sampai) + 1;
   const polutanUtama = deret => {
     const p = deret.map(d => D.polutan(d.t)).filter(Boolean);
@@ -196,7 +209,8 @@ function kartu(D){
       <div class="besar${fmt(x.nilai,desimal).length > 5 ? ' panjang' : ''}"${kunci === 'aqi' ? ` title="${kategori(Math.round(x.nilai))[1]}"` : ''}>${fmt(x.nilai,desimal)}${kunci === 'aqi' ? '' : ` <small>${sat.trim()}</small>`}</div>
       <div class="ket">${kunci === 'aqi' ? `${keterangan}<br>${polutanUtama(deret)}` : keterangan}</div>
       ${x.hari < jumlahHari ? `<div class="redup">Data tersedia ${fmt(x.hari,0)} dari ${fmt(jumlahHari,0)} hari.</div>` : ''}${kunci === 'jumlah_titik_panas' ? panggung(x.nilai) : ''}</div>
-      ${satu ? '' : peringkat(deret, desimal, sat, true) + peringkat(deret, desimal, sat, false)}</div>`;
+      ${W ? peringkatWilayah(W[kunci], desimal, sat, true) + peringkatWilayah(W[kunci], desimal, sat, false)
+        : satu ? '' : peringkat(deret, desimal, sat, true) + peringkat(deret, desimal, sat, false)}</div>`;
   };
   el('kartu').innerHTML =
     kotak('aqi', 'udara', 'Kualitas udara', satu ? 'AQI' : 'AQI rata-rata', 0, '') +
@@ -207,7 +221,12 @@ function kartu(D){
 mulai('index.html', async ({meta, ramalan, w, r}) => {
   const D = await dataWilayah(w, r, rentang.dari, rentang.bawaan ? BATAS : rentang.sampai);
   el('judul').textContent = rentang.bawaan ? `Terkini: ${tgl(TERKINI)}` : namaRentang();
-  kartu(D);
+  let W = null;
+  if (w.nasional){
+    W = {};
+    for (const k of ['aqi','precipitation_sum','jumlah_titik_panas']) W[k] = await nilaiWilayah(meta, ramalan, k, rentang.dari, rentang.sampai);
+  }
+  kartu(D, W);
   el('bagian-strip').hidden = !rentang.bawaan;
   if (rentang.bawaan){
     el('strip').innerHTML = D.hari.slice(1).map(t => kartuRamalan(D,t)).join('');
