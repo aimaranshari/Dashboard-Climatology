@@ -104,3 +104,16 @@ main.memuat{opacity:.55}
 .panggung{position:relative;flex:1;width:100%;min-height:250px;overflow:hidden;border-radius:14px}
 .panggung svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;text-shadow:none}
 @media (prefers-reduced-motion:reduce){.nyala{animation:none}}
+
+/* peta seluruh Indonesia memakai satu baris penuh karena bentuknya melebar */
+body.nasional .baris.atasan{grid-template-columns:minmax(0,1fr)}
+body.nasional .baris.atasan #peta{min-height:0;height:clamp(240px,48vw,520px);flex:none}
+body.nasional .panggung{min-height:250px;flex:none;height:280px}
+.skala-peta{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;font-size:12px;margin-top:10px}
+.skala-peta i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+button.buka{margin-top:6px;padding:4px 12px;font-size:12px}
+@media (min-width:860px){
+  /* kartu selebar halaman: angka di kiri, daftar tertinggi dan terendah di kanan */
+  body.nasional .baris.atasan .utama:has(.peringkat){display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);column-gap:28px;align-content:center}
+  body.nasional .baris.atasan .utama:has(.peringkat) .atas{grid-row:span 2}
+}
