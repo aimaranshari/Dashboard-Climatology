@@ -93,7 +93,7 @@
 <section class="kartu blok" id="bagian-strip"><h2>Ramalan hujan 7 hari</h2><div class="strip" id="strip"></div></section>
 <div class="baris jalan" id="jalan">
   <section class="kartu"><h2>Perjalanan curah hujan (mm)</h2><div id="perjalanan" class="grafik"></div></section>
-  <section class="kartu" id="bagian-donat"><h2>Hari hujan dan kering</h2><div id="donat" class="grafik" style="height:300px"></div></section>
+  <section class="kartu" id="bagian-donat"><h2 id="judul-donat">Hari hujan dan kering</h2><div id="donat" class="grafik" style="height:300px"></div></section>
 </div>
 <section class="kartu blok"><h2>Kalender curah hujan, satu tahun sampai akhir pilihan</h2><div class="gulir"><div id="kalender" style="height:210px;min-width:900px"></div></div><div class="legenda" id="legenda"></div></section>
 
@@ -124,7 +124,7 @@ function skalaHujan(mm){
   const pos = (i + batas((mm-b[i])/(b[i+1]-b[i]),0,1))/5*100;
   return `<div class="skala" role="img" aria-label="Skala hujan harian: ${fmt(mm)} mm"><div class="pita">${['#6c7f9e','#a8d8ff','#63b3ff','#2f7de0','#1c4fb0'].map(c => `<i style="background:${c}"></i>`).join('')}<b style="left:${pos}%"></b></div><div class="batas">${b.slice(1).map(x => `<span>${fmt(x)}</span>`).join('')}</div></div>`;
 }
-function kartuHujan(D){
+function kartuHujan(D, persen){
   const a = rangkum(D,'precipitation_sum'), kartu = el('kartu-hujan');
   if (!a){ kartu.innerHTML = '<h2>Curah hujan</h2><div class="besar">–</div><p class="redup">Data tidak tersedia.</p>'; return; }
   const satu = satuHari(), hari = selisih(rentang.dari, rentang.sampai) + 1, deret = D.deret('precipitation_sum');
@@ -133,7 +133,7 @@ function kartuHujan(D){
   kartu.innerHTML = `<div class="atas"><h2>${satu ? 'Curah hujan' : 'Total curah hujan'}${tandaRamalan(a)}</h2>
     <div class="besar" style="color:#7cc4ff">${fmt(a.nilai)}<small>mm</small></div>
     ${satu ? `<div class="cap">${k[1]}</div>${p ? `<div class="ket">Peluang hujan ${fmt(p.v*100,0)}%</div>` : ''}${adeganHujan(a.nilai, true)}<p class="saran">${k[2]}</p>${skalaHujan(a.nilai)}`
-      : `<div class="ket">${fmt(basah,0)} hari hujan dari ${fmt(a.hari,0)} hari</div>${adeganHujan(a.nilai/a.hari, true)}
+      : `<div class="ket">${persen == null ? `${fmt(basah,0)} hari hujan dari ${fmt(a.hari,0)} hari` : `Rata-rata ${fmt(persen,0)}% provinsi hujan per hari`}</div>${adeganHujan(a.nilai/a.hari, true)}
         <p class="saran">Rata-rata ${fmt(a.nilai/a.hari)} mm per hari</p>`}
     ${a.hari < hari ? `<div class="redup">Data tersedia ${fmt(a.hari,0)} dari ${fmt(hari,0)} hari.</div>` : ''}</div>
     ${satu ? '' : peringkat(deret, true) + peringkat(deret, false)}`;
@@ -281,12 +281,24 @@ mulai('cuaca.html', async ({meta, ramalan, w, r}) => {
   const D = await dataWilayah(w, r, rentang.dari, rentang.bawaan ? BATAS : rentang.sampai);
   // pada mode terkini D memuat hari ramalan, kartu hanya memakai tanggal pilihan
   const P = {...D, deret: k => D.deret(k).filter(x => x.t <= rentang.sampai)};
-  kartuHujan(P); strip(D); suhuAnginUv(P);
+  // untuk Indonesia yang dihitung porsi provinsi yang hujan (gabungan semua provinsi dan hari)
+  let persen = null;
+  if (w.nasional && !satuHari()){
+    const x = Object.values(await nilaiWilayah(meta, ramalan, 'precipitation_sum', rentang.dari, rentang.sampai));
+    const semua = jumlahkan(x.map(y => y.hari));
+    if (semua) persen = jumlahkan(x.map(y => y.basah))/semua*100;
+  }
+  kartuHujan(P, persen); strip(D); suhuAnginUv(P);
 
   const donatTampil = !satuHari();
   el('bagian-donat').hidden = !donatTampil;
   el('jalan').classList.toggle('dengan-donat', donatTampil);
-  if (donatTampil){
+  el('judul-donat').textContent = w.nasional ? 'Provinsi yang hujan, rata-rata per hari' : 'Hari hujan dan kering';
+  if (donatTampil && w.nasional){
+    const p = persen == null ? null : Math.round(persen*10)/10;
+    donat('donat', p == null ? [] : [{name:'Hujan', color:'#3987e5', value:p}, {name:'Tidak hujan', color:'#c9a24a', value:Math.round((100-p)*10)/10}], p == null ? '' : fmt(p,0) + '%');
+    bagan.donat.setOption({tooltip:{formatter:x => `${x.name}: ${fmt(x.value)}% provinsi`}});
+  } else if (donatTampil){
     const hh = P.deret('precipitation_sum'), basah = hariBasah(hh);
     donat('donat', [{name:'Hujan', color:'#3987e5', value:basah}, {name:'Kering', color:'#c9a24a', value:hh.length - basah}], hh.length ? fmt(hh.length,0) + ' hari' : '');
   }
