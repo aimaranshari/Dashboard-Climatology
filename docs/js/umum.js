@@ -146,14 +146,47 @@ const gelap = () => true;
 const bara = (n, x, lebar, dasar, naik=60) => Array.from({length:n}, (_,i) =>
   `<circle class="an-bara" cx="${x + (i*47 % lebar) - lebar/2}" cy="${dasar - (i*29 % 24)}" r="${(.9 + (i*7 % 4)*.35).toFixed(2)}" fill="${['#ffd04a','#ff8a2a','#fff0b0'][i%3]}" style="--dx:${(i*31 % 30) - 15}px;--naik:-${naik}px;animation-duration:${(1.2 + (i*13 % 10)/10).toFixed(1)}s;animation-delay:-${(i*.37 % 2).toFixed(2)}s"/>`).join('');
 // hembusan angin di kanvas: garis yang meluncur dan menggulung di ujungnya
-function hembusan(g, w, h, t){
-  g.save(); g.strokeStyle = '#e8fbff'; g.lineCap = 'round'; g.lineWidth = 2.5;
+function hembusan(g, w, h, t, warnaGaris='#e8fbff', pekat=.45){
+  g.save(); g.strokeStyle = warnaGaris; g.lineCap = 'round'; g.lineWidth = 2.5;
   [[.16,.20,0],[.42,.14,.37],[.68,.17,.71],[.86,.12,.18]].forEach(([y,laju,awal]) => {
     const p = (awal + t*laju) % 1, x = p*(w + 180) - 130, yy = y*h + Math.sin(t + awal*9)*6;
-    g.globalAlpha = Math.sin(p*Math.PI)*.45; g.beginPath(); g.moveTo(x, yy);
+    g.globalAlpha = Math.sin(p*Math.PI)*pekat; g.beginPath(); g.moveTo(x, yy);
     g.bezierCurveTo(x + 35, yy - 9, x + 65, yy + 9, x + 105, yy); g.arc(x + 105, yy - 7, 7, Math.PI/2, -Math.PI, true); g.stroke();
   });
   g.restore();
+}
+
+// ---------- ilustrasi titik panas (Ringkasan dan Titik Panas) ----------
+const api = (x,y,s,jeda=0) => `<g transform="translate(${x} ${y}) scale(${s})"><g class="nyala" style="animation-delay:-${jeda}s"><path d="M10 0C17 7 20 12 20 18a10 10 0 0 1-20 0c0-5 3-8 5-10 0 4 2 5 3 5 2-4 1-9 2-13z" fill="#ff6a1f"/><path d="M10 12c4 4 5 7 5 9a5 5 0 0 1-10 0c0-3 3-5 5-9z" fill="#ffd04a"/></g></g>`;
+// satu kobaran: tiga lapis lidah api yang berkedip bergantian; dasar di (100,160)
+const lidah = (d, warnaLidah, jeda) => `<path class="nyala" style="animation-delay:-${jeda}s" d="${d}" fill="${warnaLidah}"/>`;
+const kobaran = () => lidah('M100 14C116 44 138 52 134 80C148 74 150 60 148 50C172 76 180 100 170 126C160 152 134 162 100 162C66 162 38 150 30 124C22 98 34 72 52 56C50 72 56 84 68 88C62 60 92 48 100 14Z','#e8481a',0)
+  + lidah('M102 52C112 76 134 86 130 108C140 104 144 96 144 90C158 112 156 140 136 152C124 160 110 161 100 161C74 161 52 148 52 122C52 104 62 92 72 84C72 98 80 106 88 108C82 86 98 74 102 52Z','#ff8a22',.45)
+  + lidah('M100 94C108 112 126 120 124 138C122 154 112 160 100 160C86 160 74 152 74 138C74 124 84 118 88 108C90 120 96 124 100 124C96 112 98 104 100 94Z','#ffd04a',.8);
+// ilustrasi kartu utama: mengisi sisa tinggi kartu
+const pinus = (x,y,k,warnaPohon,jeda) => `<g transform="translate(${x} ${y}) scale(${k})"><g class="an-goyang" style="animation-delay:-${jeda}s"><path d="M0-52l15 22h-8l13 19h-40l13-19h-8z" fill="${warnaPohon}"/></g><rect x="-3" y="-11" width="6" height="11" fill="#7a5436"/></g>`;
+function panggung(nilai){
+  const n = Math.round(nilai);
+  let isi, teks;
+  if (n < 1){
+    teks = 'Tidak ada deteksi';
+    isi = `<circle cx="164" cy="30" r="15" fill="#ffd24a"/><g class="an-putar" stroke="#ffd24a" stroke-width="3" stroke-linecap="round"><path d="M164 6v5M164 49v5M140 30h5M183 30h5M147 13l4 4M177 43l4 4M147 47l4-4M177 17l4-4"/></g>
+      <g class="an-geser" fill="#ffffff2e"><circle cx="40" cy="44" r="12"/><circle cx="56" cy="38" r="16"/><circle cx="73" cy="45" r="11"/><rect x="40" y="43" width="34" height="13" rx="6"/></g>
+      <path d="M-400 146q50-16 100 0t100 0 100 0 100 0 100 0 100-8 100 4 100 0 100 0 100 0v40h-1000z" fill="#245c40"/>
+      ${pinus(30,152,1.35,'#35a164',0)}${pinus(68,156,.95,'#2e8b57',.8)}${pinus(132,155,1.1,'#2e8b57',1.6)}${pinus(172,151,1.5,'#35a164',.4)}${pinus(101,158,1.7,'#46b877',1.2)}`;
+  } else if (n <= 20){
+    teks = `${n} api, satu untuk tiap deteksi`;
+    const baris = n <= 4 ? 1 : n <= 10 ? 2 : n <= 15 ? 3 : 4, kolom = Math.ceil(n/baris), k = Math.min(3.2, 150/(baris*34), 190/(kolom*26));
+    isi = `<ellipse class="an-pijar" cx="100" cy="125" rx="110" ry="62" fill="url(#pijar)"/><path d="M-400 158q100-10 200 0t200 0 200 0 200 0 200 0 200 0v30h-1200z" fill="#1c0b0a"/>` +
+      Array.from({length:n}, (_,i) => { const b = Math.floor(i/kolom), diBaris = Math.min(kolom, n - b*kolom);
+        return api(100 + ((i%kolom) - diBaris/2)*26*k + 3*k, 162 - (baris - b)*32*k, k, (i*.23 % 1.1).toFixed(2)); }).join('') + bara(Math.min(10 + n, 26), 100, 170, 140, 110);
+  } else {
+    const amat = n > 100;
+    teks = `Kobaran api, ${n} deteksi`;
+    isi = `<ellipse class="an-pijar" cx="100" cy="118" rx="${amat ? 128 : 104}" ry="66" fill="url(#pijar)"/><path d="M-400 158q100-10 200 0t200 0 200 0 200 0 200 0 200 0v30h-1200z" fill="#1c0b0a"/>
+      <g transform="translate(100 162) scale(${amat ? 1.08 : .9}) translate(-100 -162)">${kobaran()}</g>${bara(amat ? 40 : 22, 100, amat ? 180 : 134, 112, 100)}`;
+  }
+  return `<div class="panggung"><svg viewBox="0 0 200 170" preserveAspectRatio="xMidYMax meet" role="img" aria-label="${teks}"><title>${teks}</title><defs><radialGradient id="pijar"><stop offset="0" stop-color="#ff7a1a" stop-opacity=".6"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient></defs>${isi}</svg></div>${n < 1 ? '<div class="ket">Tidak ada deteksi</div>' : ''}`;
 }
 
 const HIASAN = {
