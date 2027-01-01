@@ -345,7 +345,9 @@ async function grafikLain(P, w, r){
 mulai('titik-panas.html', async ({meta, ramalan, w, r}) => {
   const D = await dataWilayah(w, r, rentang.dari, rentang.bawaan ? BATAS : rentang.sampai);
   const P = {...D, deret: k => D.deret(k).filter(x => x.t <= rentang.sampai), hari: D.hari.filter(t => t <= rentang.sampai)};
-  kartuTitik(P); strip(D); karakter(P);
+  kartuTitik(P);
+  if (w.nasional && rangkum(P,K)) await daftarNasional(el('kartu-titik'), {meta, ramalan, k:K, D:P, desimal:0, sat:'', warnaNilai:() => '#ffb02e'});
+   strip(D); karakter(P);
 
   const donatTampil = !satuHari();
   el('bagian-donat').hidden = !donatTampil;
