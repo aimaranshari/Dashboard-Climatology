@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Titik Panas · Udara, Cuaca &amp; Titik Panas Indonesia</title>
+<title>Titik Panas · LANGIT</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="css/gaya.css">
 <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
@@ -113,7 +113,7 @@ svg.api-satuan[viewBox="0 0 120 70"]{max-width:150px}
 <section class="kartu blok"><h2>Kekuatan api dan suhu kecerahan</h2><div class="pilih-var" id="pilih-var"></div><div id="g-lain" class="grafik" style="height:300px"></div></section>
 <script>
 const el = id => document.getElementById(id);
-el('hero').innerHTML = hero('Titik Panas', 'Deteksi panas dari satelit VIIRS. Bukan jumlah kejadian kebakaran.');
+el('hero').innerHTML = hero('Titik Panas');
 const batas = (v,a,b) => Math.max(a, Math.min(b,v));
 const tandaRamalan = x => x && x.ramal ? ' <span class="tanda">ramalan</span>' : '';
 const K = 'jumlah_titik_panas';
