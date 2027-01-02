@@ -4,7 +4,7 @@
 
 Dashboard yang menampilkan kualitas udara, cuaca, dan titik panas Indonesia dalam satu tempat, dilengkapi ramalan 7 hari dari model machine learning. Ditujukan untuk masyarakat umum.
 
-**Buka dashboard:** https://aimaranshari.github.io/Dashboard-Climatology/
+**Buka dashboard:** https://aimaranshari.github.io/LANGIT/
 
 ## Isi dashboard
 
