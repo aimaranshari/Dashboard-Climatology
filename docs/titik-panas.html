@@ -42,6 +42,9 @@ canvas.efek{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-
 #peta{flex:1;min-height:480px;height:auto}
 .adegan{width:100%;height:auto;display:block;margin:8px 0 6px}
 .angka-ramal{font-size:40px;font-weight:800;line-height:1.1}
+.karakter{font-size:16px;min-width:640px}
+.karakter th,.karakter td{text-align:center;padding:10px 8px}
+.karakter th:first-child,.karakter td:first-child{text-align:left}
 .legenda{display:flex;flex-wrap:wrap;gap:6px 16px;justify-content:center;font-size:13px;margin-top:10px}
 .legenda i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .utama{border-top-color:#ffb02e}
@@ -100,6 +103,8 @@ svg.api-satuan[viewBox="0 0 120 70"]{max-width:150px}
     <div id="peta" class="peta"></div><div class="redup" id="ket"></div><div class="skala-peta" id="ket-peta"></div></section>
 </div>
 <section class="kartu blok" id="bagian-strip"><h2>Ramalan titik panas 7 hari</h2><div class="strip" id="strip"></div></section>
+<section class="kartu blok" id="bagian-karakter" hidden><h2>Ramalan karakter api</h2><div class="gulir" id="karakter"></div>
+  <div class="redup">Berlaku bila pada hari itu ada titik panas. Tanda – berarti diperkirakan tidak ada.</div></section>
 <div class="baris jalan" id="jalan">
   <section class="kartu"><h2>Perjalanan titik panas</h2><div id="ramal" class="grafik"></div></section>
   <section class="kartu" id="bagian-donat"><h2>Hari dengan titik panas</h2><div id="donat" class="grafik" style="height:300px"></div></section>
@@ -158,6 +163,18 @@ function strip(D){
   if (!rentang.bawaan) return;
   el('strip').innerHTML = D.hari.slice(1).map(t => { const v = D.nilai(K,t)?.v, p = D.nilai('peluang_titik_panas',t)?.v;
     return `<div class="hari"><b>${tgl(t).replace(/ \d{4}$/,'')}</b>${adeganApi(v)}<div class="angka-ramal" style="color:#ffb02e">${fmt(v,0)}</div><div class="redup">${p == null ? 'deteksi' : `peluang ${fmt(p*100,0)}%`}</div></div>`; }).join('');
+}
+
+// ---------- ramalan karakter api (hari sesudah data terakhir) ----------
+function ramalanApi(D){
+  const baris = D.hari.filter(t => D.nilai('frp_rata',t)?.ramal);
+  el('bagian-karakter').hidden = !baris.length;
+  const kolom = [['frp_rata','FRP rata-rata (MW)',v => v,1],['frp_total','FRP total (MW)',v => v,0],['bright_ti4_rata','Suhu I-4 (°C)',v => v - 273.15,1],
+    ['bright_ti5_rata','Suhu I-5 (°C)',v => v - 273.15,1],['persen_daynight_N','Deteksi malam (%)',v => v,0]];
+  el('karakter').innerHTML = `<table class="karakter"><tr><th>Tanggal</th>${kolom.map(k => `<th>${k[1]}</th>`).join('')}</tr>${baris.map(t => {
+    const ada = (D.nilai(K,t)?.v ?? 0) >= .5;
+    return `<tr><td>${tgl(t).replace(/ \d{4}$/,'')}</td>${kolom.map(([k,,ubah,d]) => { const x = D.nilai(k,t);
+      return `<td>${ada && x ? fmt(ubah(x.v),d) : '–'}</td>`; }).join('')}</tr>`; }).join('')}</table>`;
 }
 
 // ---------- peta: wilayah diwarnai menurut banyaknya titik, titik diwarnai menurut keyakinan ----------
@@ -339,7 +356,7 @@ mulai('titik-panas.html', async ({meta, ramalan, w, r}) => {
   const P = {...D, deret: k => D.deret(k).filter(x => x.t <= rentang.sampai), hari: D.hari.filter(t => t <= rentang.sampai)};
   kartuTitik(P);
   if (w.nasional && rangkum(P,K)) await daftarNasional(el('kartu-titik'), {meta, ramalan, k:K, D:P, desimal:0, sat:'', warnaNilai:() => '#ffb02e'});
-   strip(D); karakter(P);
+   strip(D); ramalanApi(D); karakter(P);
 
   const donatTampil = !satuHari();
   el('bagian-donat').hidden = !donatTampil;
