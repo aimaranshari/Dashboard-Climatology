@@ -4,7 +4,7 @@
 
 Dashboard yang menampilkan kualitas udara, cuaca, dan titik panas Indonesia dalam satu tempat, dilengkapi ramalan 7 hari dari model machine learning. Ditujukan untuk masyarakat umum.
 
-**Buka dashboard:** https://aimaranshari.github.io/LANGIT/
+**Buka dashboard:** https://aimaranshari.github.io/Dashboard-Climatology/
 
 ## Isi dashboard
 
@@ -32,11 +32,11 @@ Dashboard yang menampilkan kualitas udara, cuaca, dan titik panas Indonesia dala
 ## Cara kerja
 
 1. Data mentah dibersihkan dan diringkas menjadi data harian per wilayah.
-2. Untuk tiap variabel dilatih model **LightGBM** dan **XGBoost**. Pada tiap jarak hari dipakai yang galatnya lebih kecil pada data validasi, lalu diperiksa pada data uji.
+2. Untuk tiap variabel dilatih satu model **LightGBM** untuk 1 sampai 7 hari ke depan, memakai riwayat variabel itu sendiri, wilayah, musim, dan jarak ramalan. Galatnya diukur pada data uji (365 hari terakhir), lalu model dilatih ulang dengan seluruh data.
 3. AQI tidak diramal langsung, melainkan dihitung dari ramalan polutan dengan batas US EPA.
 4. Hasilnya disimpan sebagai JSON dan dibaca oleh halaman web.
 
-Dibuat dengan Python (pandas, LightGBM, XGBoost) di Google Colab, serta HTML, CSS, JavaScript, ECharts, dan Leaflet. Disajikan lewat GitHub Pages.
+Dibuat dengan Python (pandas, LightGBM) di Google Colab, serta HTML, CSS, JavaScript, ECharts, dan Leaflet. Disajikan lewat GitHub Pages.
 
 ## Isi repositori
 
