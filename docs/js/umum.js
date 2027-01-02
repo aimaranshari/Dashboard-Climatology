@@ -13,7 +13,8 @@ const NAMA = {
   precipitation_sum:['Curah hujan','mm'], precipitation_hours:['Lama hujan','jam'], wind_speed_10m_max:['Kecepatan angin maksimum','km/jam'],
   wind_gusts_10m_max:['Hembusan angin maksimum','km/jam'], shortwave_radiation_sum:['Radiasi matahari','MJ/m\u00b2'], et0_fao_evapotranspiration:['Evapotranspirasi','mm'],
   weather_code:['Kode cuaca (WMO)',''], peluang_hujan:['Peluang hujan','%'], jumlah_titik_panas:['Titik panas (rerata satelit)','deteksi'],
-  peluang_titik_panas:['Peluang ada titik panas','%'], hari_hujan:['Hari hujan','hari'], hari_aqi_di_atas_100:['Hari dengan AQI di atas 100','hari']
+  peluang_titik_panas:['Peluang ada titik panas','%'], frp_total:['Kekuatan api total','MW'], frp_rata:['Kekuatan api rata-rata','MW'],
+  bright_ti4_rata:['Suhu kecerahan I-4','K'], bright_ti5_rata:['Suhu kecerahan I-5','K'], persen_daynight_N:['Deteksi malam','%'], hari_hujan:['Hari hujan','hari'], hari_aqi_di_atas_100:['Hari dengan AQI di atas 100','hari']
 };
 function label(k){
   if (NAMA[k]) return NAMA[k][1] ? `${NAMA[k][0]} (${NAMA[k][1]})` : NAMA[k][0];
@@ -249,7 +250,9 @@ function hero(judul){
 
 // ---------- seluruh Indonesia ----------
 const NASIONAL = 'Indonesia';
-// ramalan nasional = gabungan ramalan tiap wilayah (titik panas dijumlah, yang lain dirata-rata)
+// ramalan nasional = gabungan ramalan tiap wilayah: titik panas dan FRP total dijumlah, atribut api
+// ditimbang ramalan jumlah titik panas, yang lain dirata-rata
+const PER_DETEKSI = /^(frp_rata|bright_ti|persen_daynight)/;
 function ramalanNasional(ramalan, meta){
   const semua = meta.wilayah.map(w => ramalan[w.nama]).filter(Boolean), hasil = {};
   const terbanyak = a => { const n = new Map(); a.forEach(x => n.set(x, (n.get(x) || 0) + 1)); return [...n].sort((p,q) => q[1]-p[1])[0]?.[0] ?? null; };
@@ -262,7 +265,12 @@ function ramalanNasional(ramalan, meta){
       if (x.polutan_utama) (polutan.get(t) ?? polutan.set(t, []).get(t)).push(x.polutan_utama[i]);
     });
     const tanggal = [...nilai.keys()].filter(t => nilai.get(t).length === ada.length).sort();
-    hasil[k] = {tanggal, harian: tanggal.map(t => k === 'jumlah_titik_panas' ? jumlahkan(nilai.get(t)) : rerata(nilai.get(t))),
+    let gabung = t => /^(jumlah_titik_panas|frp_total)$/.test(k) ? jumlahkan(nilai.get(t)) : rerata(nilai.get(t));
+    if (PER_DETEKSI.test(k)) gabung = t => { let j = 0, n = 0;
+      for (const r of semua){ const i = r[k]?.tanggal.indexOf(t), a = r.jumlah_titik_panas, b = a?.harian[a.tanggal.indexOf(t)] ?? 0;
+        if (i >= 0 && r[k].harian[i] != null){ j += r[k].harian[i]*b; n += b; } }
+      return n ? j/n : rerata(nilai.get(t)); };
+    hasil[k] = {tanggal, harian: tanggal.map(gabung),
       data_sampai: ada.map(x => x.data_sampai).filter(Boolean).sort()[0]};
     if (k === 'aqi') hasil[k].polutan_utama = tanggal.map(t => terbanyak(polutan.get(t) ?? []));
   }
