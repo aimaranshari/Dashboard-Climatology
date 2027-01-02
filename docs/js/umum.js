@@ -370,7 +370,7 @@ async function daftarNasional(kartu, {meta, ramalan, k, D, desimal, sat, warnaNi
 }
 
 async function mulai(halaman, gambar){
-  document.body.insertAdjacentHTML('afterbegin', `<header><div class="bar"><div class="judul"><i></i>LANGIT</div>
+  document.body.insertAdjacentHTML('afterbegin', `<header><div class="bar"><div class="judul"><i></i><span>LANGIT<small>Layar Analisis Nusantara untuk Gejala Iklim dan Titik panas</small></span></div>
     <nav>${HALAMAN.map(([u,n]) => `<a href="${u}" class="${u===halaman?'aktif':''}">${n}</a>`).join('')}</nav></div></header>`);
   const utama = document.querySelector('main');
   try{
